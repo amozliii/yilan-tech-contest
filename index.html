@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>115學年度宜蘭縣國民中小學科技領域應用競賽線上報名與管理平台</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- 全域 Toast 提示容器 (取代原生 alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-md w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- 頂部系統共用導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+    <!-- 宜蘭縣教師 EIP 單一簽入狀態與系統截止模擬控制條 -->
+    <div id="top-eip-bar" class="bg-slate-800 text-white text-xs py-1.5 px-4 transition-colors duration-300">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            宜蘭縣教師 EIP 單一簽入已連線
+          </span>
+          <span id="header-user-info" class="text-slate-200 hidden sm:inline">訪客模式（請選擇進入身分）</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span class="text-slate-300 hidden md:inline">報名時段狀態（可點擊測試截止鎖定）：</span>
+          <button onclick="toggleRegistrationDeadline()" id="deadline-toggle-btn" class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full font-semibold transition cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs">
+            <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+            <span id="deadline-toggle-label">報名開放中（截止：115/12/18 17:00）</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主品牌標題列 -->
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="goHomePortal()">
+        <div id="brand-icon-box" class="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center shadow-sm transition-colors duration-300 shrink-0">
+          <i data-lucide="cpu" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">115學年度</span>
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">宜蘭縣國中小科技領域應用競賽平台</h1>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">資訊科技應用競賽（115/12/30）｜生活科技應用競賽（116/1/9～116/1/10）</p>
+        </div>
+      </div>
+
+      <!-- 返回首頁大門按鈕（進入特定角色後顯示） -->
+      <div id="header-actions" class="hidden items-center gap-2">
+        <span id="active-role-pill" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+        <button onclick="goHomePortal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer shadow-2xs">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>切換身分／返回大門</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 截止時間已過鎖定警示橫幅 -->
+  <div id="deadline-locked-banner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-950 px-4 py-2.5 text-xs sm:text-sm">
+    <div class="max-w-7xl mx-auto flex items-center gap-2.5 font-medium">
+      <i data-lucide="lock" class="w-4 h-4 text-amber-600 shrink-0"></i>
+      <span><strong>報名時間已截止：</strong>系統已自動鎖定學校端新增、修改與刪除權限（目前為唯讀檢視模式）。若有特殊更正需求，請聯繫縣市主辦單位於後台解鎖。</span>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       視圖 0：首頁三卡片大門分流（Zero-Cognitive-Load Portal）
+       ===================================================================== -->
+  <main id="view-portal" class="flex-1 max-w-6xl w-full mx-auto px-4 py-10 sm:py-14 flex flex-col justify-center fade-in">
+    <div class="text-center max-w-2xl mx-auto mb-10">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold mb-3">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+        請選擇您的登入身分與報名路徑
+      </span>
+      <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">歡迎使用全縣科技領域競賽線上平台</h2>
+      <p class="text-sm text-slate-500 mt-2.5 leading-relaxed">
+        系統已依「國小組」、「國中組」與「縣市管理後台」進行路徑分流。進入後僅會顯示該學制專屬的競賽組別、人數規定與 CSV 匯入範本，避免誤報跨學制組別。
+      </p>
+    </div>
+
+    <!-- 三大入口卡片 -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- 卡片 1：國小承辦人（暖綠色系 Emerald） -->
+      <div onclick="enterRole('elementary')" class="group relative bg-white rounded-3xl border-2 border-slate-200 hover:border-emerald-600 p-7 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col justify-between overflow-hidden">
+        <div class="absolute top-0 right-0 w-28 h-28 bg-emerald-50 rounded-bl-full -mr-6 -mt-6 transition-transform group-hover:scale-110"></div>
+        <div class="relative">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-5 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
+            <i data-lucide="school" class="w-7 h-7"></i>
+          </div>
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-xs font-bold mb-2">國小學制專屬路徑</span>
+          <h3 class="text-xl font-bold text-slate-900 group-hover:text-emerald-800 transition-colors">我是國小承辦人</h3>
+          <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+            僅顯示國小組競賽（Scratch 動畫/遊戲公開與挑戰組、創意實作資訊組、小木車、機電控制、國小科技任務組），支援大校 CSV 批次匯入與 Scratch 歷年得獎升組自動比對。
+          </p>
+        </div>
+        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-bold text-emerald-700">
+          <span>進入國小報名精靈</span>
+          <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+        </div>
+      </div>
+
+      <!-- 卡片 2：國中承辦人（深藍色系 Blue） -->
+      <div onclick="enterRole('junior')" class="group relative bg-white rounded-3xl border-2 border-slate-200 hover:border-blue-700 p-7 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col justify-between overflow-hidden">
+        <div class="absolute top-0 right-0 w-28 h-28 bg-blue-50 rounded-bl-full -mr-6 -mt-6 transition-transform group-hover:scale-110"></div>
+        <div class="relative">
+          <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mb-5 group-hover:bg-blue-700 group-hover:text-white transition-colors">
+            <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+          </div>
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-800 text-xs font-bold mb-2">國中學制專屬路徑</span>
+          <h3 class="text-xl font-bold text-slate-900 group-hover:text-blue-800 transition-colors">我是國中承辦人</h3>
+          <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+            僅顯示國中組競賽（Scratch 生活應用、APP 遊戲/生活應用、創意實作資訊組、機構與結構、動力與能源、AI 機電控制、國中生活科技與科技任務組），自動計算監考人力。
+          </p>
+        </div>
+        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-bold text-blue-700">
+          <span>進入國中報名精靈</span>
+          <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+        </div>
+      </div>
+
+      <!-- 卡片 3：縣市主辦單位管理後台（石板灰 Slate） -->
+      <div onclick="enterRole('admin')" class="group relative bg-white rounded-3xl border-2 border-slate-200 hover:border-slate-700 p-7 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col justify-between overflow-hidden">
+        <div class="absolute top-0 right-0 w-28 h-28 bg-slate-100 rounded-bl-full -mr-6 -mt-6 transition-transform group-hover:scale-110"></div>
+        <div class="relative">
+          <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center mb-5 group-hover:bg-slate-800 group-hover:text-white transition-colors">
+            <i data-lucide="shield-check" class="w-7 h-7"></i>
+          </div>
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold mb-2">教育處／輔導團管理端</span>
+          <h3 class="text-xl font-bold text-slate-900 group-hover:text-slate-800 transition-colors">縣市主辦單位管理後台</h3>
+          <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+            全縣各組正備取與總量上限即時儀表板、監考人員跨校（鄰近行政區優先且迴避原校）自動調度引擎、114學年度 Scratch 得獎名單維護，以及全縣異動稽核紀錄。
+          </p>
+        </div>
+        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-sm font-bold text-slate-700">
+          <span>進入縣市管理後台</span>
+          <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部系統特色快速說明條 -->
+    <div class="mt-10 bg-white rounded-2xl border border-slate-200/80 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+      <div class="flex items-start gap-2.5">
+        <div class="p-2 rounded-lg bg-emerald-50 text-emerald-700 shrink-0"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i></div>
+        <div>
+          <div class="font-bold text-slate-800">大校批次匯入解析</div>
+          <div class="text-slate-500 mt-0.5">單校超過 100 隊也能一鍵上傳 CSV，自動分類正備取</div>
+        </div>
+      </div>
+      <div class="flex items-start gap-2.5">
+        <div class="p-2 rounded-lg bg-amber-50 text-amber-700 shrink-0"><i data-lucide="award" class="w-4 h-4"></i></div>
+        <div>
+          <div class="font-bold text-slate-800">Scratch 升組自動比對</div>
+          <div class="text-slate-500 mt-0.5">自動核對前年度特優/優等名單，防呆提醒改報挑戰組</div>
+        </div>
+      </div>
+      <div class="flex items-start gap-2.5">
+        <div class="p-2 rounded-lg bg-blue-50 text-blue-700 shrink-0"><i data-lucide="users" class="w-4 h-4"></i></div>
+        <div>
+          <div class="font-bold text-slate-800">監考人力級距連動</div>
+          <div class="text-slate-500 mt-0.5">資訊科技每 15 隊 1 名監考，隊伍增減即時重算</div>
+        </div>
+      </div>
+      <div class="flex items-start gap-2.5">
+        <div class="p-2 rounded-lg bg-purple-50 text-purple-700 shrink-0"><i data-lucide="map-pin" class="w-4 h-4"></i></div>
+        <div>
+          <div class="font-bold text-slate-800">鄰近跨校智慧調度</div>
+          <div class="text-slate-500 mt-0.5">自動排除監考原屬學校，優先配對同區或鄰近鄉鎮考場</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       視圖 1：學校端四步驟精靈工作台（國小 / 國中動態主題）
+       ===================================================================== -->
+  <div id="view-school" class="hidden flex-1 flex flex-col fade-in">
+    
+    <!-- 置頂懸浮即時狀態列 (Sticky Summary Bar) -->
+    <div id="sticky-summary-bar" class="sticky top-[89px] sm:top-[93px] z-30 border-b shadow-xs transition-colors duration-300 bg-emerald-50/95 backdrop-blur-md border-emerald-200">
+      <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span id="sticky-school-name" class="font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="building-2" class="w-4 h-4"></i>
+            <span>宜蘭縣立光復國小</span>
+          </span>
+          <span class="text-slate-300 hidden sm:inline">|</span>
+          <span class="text-slate-700">
+            總報名：<strong id="sticky-total-teams" class="text-slate-900 text-base">0</strong> 隊
+            <span class="text-xs text-slate-500">（正取 <strong id="sticky-primary-teams" class="text-emerald-700">0</strong> / 備取 <strong id="sticky-backup-teams" class="text-amber-600">0</strong>）</span>
+          </span>
+          <span class="text-slate-300 hidden md:inline">|</span>
+          <span class="text-slate-700">
+            資訊科技：<strong id="sticky-it-teams" class="text-slate-900">0</strong> 隊
+          </span>
+        </div>
+
+        <!-- 監考人力即時紅綠燈 -->
+        <div id="sticky-proctor-status" class="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>監考人力已達標（0 / 0 名）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+      
+      <!-- 四步驟進度條精靈導覽列 (4-Step Wizard Stepper) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-2xs">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+          <button onclick="goWizardStep(1)" id="step-btn-1" class="wizard-step-btn text-left p-3 rounded-xl border-2 transition cursor-pointer flex items-center gap-3">
+            <span id="step-num-1" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0">1</span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">核對承辦資料</div>
+              <div class="text-[11px] text-slate-500 truncate">學校選擇與聯絡窗口</div>
+            </div>
+          </button>
+
+          <button onclick="goWizardStep(2)" id="step-btn-2" class="wizard-step-btn text-left p-3 rounded-xl border-2 transition cursor-pointer flex items-center gap-3">
+            <span id="step-num-2" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0">2</span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">批次匯入／新增隊伍</div>
+              <div class="text-[11px] text-slate-500 truncate">人數、上限與升組檢核</div>
+            </div>
+          </button>
+
+          <button onclick="goWizardStep(3)" id="step-btn-3" class="wizard-step-btn text-left p-3 rounded-xl border-2 transition cursor-pointer flex items-center gap-3">
+            <span id="step-num-3" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0">3</span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">填報監考人員</div>
+              <div class="text-[11px] text-slate-500 truncate">資訊科技每15隊1名</div>
+            </div>
+          </button>
+
+          <button onclick="goWizardStep(4)" id="step-btn-4" class="wizard-step-btn text-left p-3 rounded-xl border-2 transition cursor-pointer flex items-center gap-3">
+            <span id="step-num-4" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0">4</span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">總檢核與確認送出</div>
+              <div class="text-[11px] text-slate-500 truncate">紅綠燈體檢與留存紀錄</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== 步驟 ①：核對承辦資料 ==================== -->
+      <section id="wizard-panel-1" class="wizard-panel space-y-6 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">步驟 ①：選擇學校並核對承辦人聯絡資訊</h2>
+              <p class="text-xs text-slate-500 mt-0.5">正式上線後將自動帶入宜蘭縣教師 EIP 登入帳號所屬學校，避免誤改他校名單</p>
+            </div>
+            <span id="step1-district-tag" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">所屬行政區：宜蘭市</span>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">選擇代表學校（已依學制過濾） <span class="text-red-500">*</span></label>
+                <select id="school-selector" onchange="onSchoolSelectChange()" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <!-- JS 動態填入宜蘭縣12鄉鎮市代表性國小/國中 -->
+                </select>
+                <p class="text-[11px] text-slate-500 mt-1">切換不同學校可檢視各校獨立的報名與監考填報進度</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">承辦人姓名與職稱 <span class="text-red-500">*</span></label>
+                <input type="text" id="input-contact-name" onchange="saveSchoolContact()" class="editable-control w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="例如：林志明 資訊組長" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">聯絡電話與分機 <span class="text-red-500">*</span></label>
+                <input type="text" id="input-contact-phone" onchange="saveSchoolContact()" class="editable-control w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="例如：03-9322156#210" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">宜蘭縣教師 EIP 電子信箱 <span class="text-red-500">*</span></label>
+                <input type="email" id="input-contact-email" onchange="saveSchoolContact()" class="editable-control w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="例如：teacher@tmail.ilc.edu.tw" />
+              </div>
+            </div>
+
+            <!-- 本學制可報名組別與規則一覽表（讓承辦人在報名前先看清楚規範） -->
+            <div class="pt-4 border-t border-slate-100">
+              <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">📋 本學制開放報名組別、每隊人數與全縣總上限速查</h3>
+              <div id="step1-rules-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- JS 動態產生 -->
+              </div>
+            </div>
+          </div>
+
+          <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+            <button onclick="goWizardStep(2)" class="theme-primary-btn px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm flex items-center gap-2 transition cursor-pointer">
+              <span>資料無誤，下一步：匯入／新增隊伍</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 步驟 ②：批次匯入與隊伍管理 ==================== -->
+      <section id="wizard-panel-2" class="hidden wizard-panel space-y-6 fade-in">
+        
+        <!-- 批次匯入與快速操作工具箱 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">步驟 ②：競賽隊伍提報（支援大校 CSV 批次匯入）</h2>
+              <p class="text-xs text-slate-500 mt-1">
+                大校（如 100 隊以上）建議先下載標準 CSV 範本填妥後一鍵上傳，系統將自動執行<strong>「每隊人數檢核、生活科技總上限控管、Scratch 歷年得獎升組比對」</strong>。
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button onclick="downloadCsvTemplate()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i>
+                <span>下載標準 CSV 範本</span>
+              </button>
+
+              <label class="editable-control px-3.5 py-2.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>一鍵匯入 CSV 檔案</span>
+                <input type="file" id="csv-upload-input" accept=".csv" onchange="handleCsvFileUpload(event)" class="hidden" />
+              </label>
+
+              <button onclick="injectStressTestBatch()" class="editable-control px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer" title="一鍵載入包含正常隊伍、人數不符、Scratch 歷年特優違規、同名同姓警示的測試名單">
+                <i data-lucide="zap" class="w-4 h-4 text-amber-600"></i>
+                <span>載入模擬測試資料（含異常案例）</span>
+              </button>
+
+              <button onclick="openTeamEditorModal()" class="editable-control theme-primary-btn px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>線上單筆新增隊伍</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 隊伍清單與紅黃綠燈檢核工作表 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <!-- 篩選器與異常過濾開關 -->
+          <div class="px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <select id="filter-team-group" onchange="renderTeamsTable()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+                <option value="ALL">顯示全部組別</option>
+                <!-- JS 動態填入本學制組別 -->
+              </select>
+
+              <select id="filter-team-priority" onchange="renderTeamsTable()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+                <option value="ALL">全部正／備取</option>
+                <option value="正取">僅看正取</option>
+                <option value="備取">僅看備取</option>
+              </select>
+
+              <!-- 異常/警示過濾開關 -->
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-red-200 bg-red-50/70 text-red-800 text-xs font-bold cursor-pointer select-none">
+                <input type="checkbox" id="filter-only-alerts" onchange="renderTeamsTable()" class="rounded text-red-600 focus:ring-red-500" />
+                <span>僅顯示異常／警示隊伍 (<span id="alert-badge-count">0</span>)</span>
+              </label>
+            </div>
+
+            <div class="text-xs text-slate-500">
+              共顯示 <strong id="filtered-teams-count" class="text-slate-800">0</strong> 支隊伍
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/60 border-b border-slate-200 text-xs font-bold text-slate-600">
+                  <th class="py-3 px-4 w-12">#</th>
+                  <th class="py-3 px-4">競賽大類與組別</th>
+                  <th class="py-3 px-4">隊伍名稱</th>
+                  <th class="py-3 px-4">參賽選手（人數檢核）</th>
+                  <th class="py-3 px-4">指導教師</th>
+                  <th class="py-3 px-4">正／備取</th>
+                  <th class="py-3 px-4">系統自動防呆與 Scratch 升組比對結果</th>
+                  <th class="py-3 px-4 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="teams-table-tbody" class="divide-y divide-slate-100 text-sm">
+                <!-- JS 動態渲染 -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 精靈底部導覽按鈕 -->
+          <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+            <button onclick="goWizardStep(1)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>上一步：承辦資料</span>
+            </button>
+            <button onclick="goWizardStep(3)" class="theme-primary-btn px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm flex items-center gap-2 cursor-pointer">
+              <span>下一步：填報監考人員</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 步驟 ③：填報監考人員 ==================== -->
+      <section id="wizard-panel-3" class="hidden wizard-panel space-y-6 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-6 py-4 bg-slate-50 border-b border-slate-200">
+            <h2 class="text-base font-bold text-slate-900">步驟 ③：資訊科技應用競賽監考人員提報</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              規則說明：僅「資訊科技應用競賽（115/12/30）」需提報監考人員；每 <strong>15 隊（含）提報 1 名</strong>（16～30 隊需 2 名，依此類推），採跨校監考機制。
+            </p>
+          </div>
+
+          <div class="p-6" id="step3-proctor-body">
+            <!-- JS 動態渲染：若資訊科技為 0 隊則顯示綠燈免提報卡片；若有隊伍則顯示級距進度與新增表單 -->
+          </div>
+
+          <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+            <button onclick="goWizardStep(2)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>上一步：隊伍管理</span>
+            </button>
+            <button onclick="goWizardStep(4)" class="theme-primary-btn px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm flex items-center gap-2 cursor-pointer">
+              <span>下一步：總檢核與確認送出</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 步驟 ④：總檢核與確認送出 ==================== -->
+      <section id="wizard-panel-4" class="hidden wizard-panel space-y-6 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-6 py-4 bg-slate-50 border-b border-slate-200">
+            <h2 class="text-base font-bold text-slate-900">步驟 ④：報名總體檢與確認送出</h2>
+            <p class="text-xs text-slate-500 mt-0.5">請確認以下四項系統自動檢核結果皆為綠燈，即可完成本次提報（截止前仍可隨時回來修改）</p>
+          </div>
+
+          <div class="p-6 space-y-6" id="step4-summary-body">
+            <!-- JS 動態渲染紅綠燈總體檢、各組統計表與最終送出按鈕 -->
+          </div>
+
+          <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+            <button onclick="goWizardStep(3)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>上一步：監考人員</span>
+            </button>
+            <button onclick="confirmFinalSubmit()" class="editable-control theme-primary-btn px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-md flex items-center gap-2 cursor-pointer">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>確認送出並更新全縣報名資料</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       視圖 2：縣市主辦單位管理後台（Admin Dashboard）
+       ===================================================================== -->
+  <div id="view-admin" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6 fade-in">
+    
+    <!-- 全縣四大核心 KPI 儀表板卡片 -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <span>全縣總報名隊伍數</span>
+          <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="admin-kpi-total" class="text-3xl font-bold text-slate-900">0</span>
+          <span id="admin-kpi-school-count" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">0 校已報</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-500">
+          正取 <strong id="admin-kpi-primary" class="text-emerald-600">0</strong> 隊 ｜ 備取 <strong id="admin-kpi-backup" class="text-amber-600">0</strong> 隊
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <span>資訊科技應用競賽 (115/12/30)</span>
+          <i data-lucide="monitor" class="w-4 h-4 text-sky-500"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="admin-kpi-it" class="text-3xl font-bold text-sky-700">0</span>
+          <span class="text-xs text-slate-400">隊（不限總上限）</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-500">
+          國小 <strong id="admin-kpi-it-el">0</strong> 隊 ｜ 國中 <strong id="admin-kpi-it-jr">0</strong> 隊
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <span>生活科技應用競賽 (116/1/9-10)</span>
+          <i data-lucide="wrench" class="w-4 h-4 text-indigo-500"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="admin-kpi-lt" class="text-3xl font-bold text-indigo-700">0</span>
+          <span class="text-xs text-slate-400">隊（總名額 250 隊）</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-500">
+          國小 <strong id="admin-kpi-lt-el">0</strong> 隊 ｜ 國中 <strong id="admin-kpi-lt-jr">0</strong> 隊
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <span>全縣監考人力池</span>
+          <i data-lucide="user-check" class="w-4 h-4 text-emerald-500"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="admin-kpi-proctors" class="text-3xl font-bold text-emerald-700">0</span>
+          <span id="admin-kpi-assigned" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">已指派 0 名</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-500">
+          支援鄰近鄉鎮跨校自動分配
+        </div>
+      </div>
+    </div>
+
+    <!-- 後台四大功能分頁容器 -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="border-b border-slate-200 px-4 sm:px-6 pt-3 flex flex-wrap gap-1 sm:gap-2 bg-slate-50">
+        <button onclick="switchAdminTab('stats')" id="admin-tab-stats" class="admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>1. 全縣即時統計與上限控管</span>
+        </button>
+        <button onclick="switchAdminTab('proctors')" id="admin-tab-proctors" class="admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="compass" class="w-4 h-4"></i>
+          <span>2. 監考人員跨校調度引擎</span>
+        </button>
+        <button onclick="switchAdminTab('winners')" id="admin-tab-winners" class="admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="trophy" class="w-4 h-4"></i>
+          <span>3. 歷年得獎名單庫（升組比對）</span>
+        </button>
+        <button onclick="switchAdminTab('logs')" id="admin-tab-logs" class="admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>4. 系統控制與操作稽核紀錄</span>
+        </button>
+      </div>
+
+      <!-- Admin Tab 1：全縣即時統計儀表板 -->
+      <div id="admin-content-stats" class="p-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">各競賽組別報名量、正備取分布與全縣總上限進度</h3>
+            <p class="text-xs text-slate-500">生活科技各組達全縣名額上限時，系統自動提醒並協助遞補控管</p>
+          </div>
+          <button onclick="exportCountySummaryCsv()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>匯出全縣統計總表 CSV</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                <th class="py-3 px-4">競賽大類</th>
+                <th class="py-3 px-4">學制</th>
+                <th class="py-3 px-4">競賽組別</th>
+                <th class="py-3 px-4">人數規定</th>
+                <th class="py-3 px-4 text-center">正取隊數</th>
+                <th class="py-3 px-4 text-center">備取隊數</th>
+                <th class="py-3 px-4">全縣隊伍上限／額滿進度</th>
+              </tr>
+            </thead>
+            <tbody id="admin-group-stats-tbody" class="divide-y divide-slate-100">
+              <!-- JS 動態產生 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 依學校彙整提報狀況表 -->
+        <div class="pt-4">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">🏫 各校報名隊數與監考人力合規彙整表</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
+                  <th class="py-2.5 px-4">行政區</th>
+                  <th class="py-2.5 px-4">學校名稱</th>
+                  <th class="py-2.5 px-4">承辦人／電話</th>
+                  <th class="py-2.5 px-4 text-center">資訊科技隊數</th>
+                  <th class="py-2.5 px-4 text-center">生活科技隊數</th>
+                  <th class="py-2.5 px-4 text-center">正取／備取</th>
+                  <th class="py-2.5 px-4 text-center">監考應報／實報</th>
+                </tr>
+              </thead>
+              <tbody id="admin-school-stats-tbody" class="divide-y divide-slate-100">
+                <!-- JS 動態產生 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Tab 2：監考人員跨校調度引擎 -->
+      <div id="admin-content-proctors" class="hidden p-6 space-y-6">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="navigation" class="w-5 h-5 text-sky-600"></i>
+              <span>鄰近行政區跨校監考自動分配引擎</span>
+            </h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              演算法原則：<strong>① 嚴格迴避原所屬學校</strong>（絕不指派監考自家學生） ｜ <strong>② 地理就近優先</strong>（優先配對同鄉鎮市或相鄰鄉鎮市之考場） ｜ <strong>③ 考場人力均衡配置</strong>。
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="clearProctorVenueAssignments()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+              清空指派
+            </button>
+            <button onclick="runAutoAssignProctors()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span>一鍵鄰近行政區自動分配</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 考場需求人數設定卡片 -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-700 mb-2.5">📍 全縣資訊科技競賽考場與監考需求名額（可調整各考場需求人數）</h4>
+          <div id="admin-venues-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- JS 動態產生考場卡片 -->
+          </div>
+        </div>
+
+        <!-- 全縣監考教師指派明細表 -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                <th class="py-3 px-4">監考人員姓名</th>
+                <th class="py-3 px-4">職稱／經驗</th>
+                <th class="py-3 px-4">原所屬學校（自動排除）</th>
+                <th class="py-3 px-4">所在鄉鎮</th>
+                <th class="py-3 px-4">指派監考考場（可下拉微調）</th>
+                <th class="py-3 px-4">利益迴避與地理距離說明</th>
+              </tr>
+            </thead>
+            <tbody id="admin-proctors-list-tbody" class="divide-y divide-slate-100">
+              <!-- JS 動態產生 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Tab 3：歷年得獎名單庫（Scratch 升組比對） -->
+      <div id="admin-content-winners" class="hidden p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">114學年度 Scratch 特優／優等得獎名單資料庫</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              凡名列於此資料庫之選手，本年度報名 Scratch 相關公開組時，前台將<strong>自動觸發紅燈攔截並提示改報「挑戰組」</strong>。
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <label class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="file-up" class="w-4 h-4 text-amber-600"></i>
+              <span>匯入歷年得獎 CSV</span>
+              <input type="file" accept=".csv" onchange="handleWinnerCsvUpload(event)" class="hidden" />
+            </label>
+            <button onclick="openAddWinnerModal()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>手動新增得獎選手</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                <th class="py-3 px-4">學年度</th>
+                <th class="py-3 px-4">得獎組別</th>
+                <th class="py-3 px-4">獎項</th>
+                <th class="py-3 px-4">就讀學校</th>
+                <th class="py-3 px-4">學生姓名</th>
+                <th class="py-3 px-4">輔助識別（學號／生日）</th>
+                <th class="py-3 px-4 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="admin-winners-tbody" class="divide-y divide-slate-100">
+              <!-- JS 動態產生 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Admin Tab 4：系統控制與操作稽核紀錄 -->
+      <div id="admin-content-logs" class="hidden p-6 space-y-5">
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-bold text-amber-950">報名截止鎖定與特殊解鎖總開關</h3>
+            <p class="text-xs text-amber-800 mt-0.5">報名截止時間一到，系統自動鎖定各校編輯權限；若截止後有學校需特殊更正，可於此處暫時解鎖。</p>
+          </div>
+          <button onclick="toggleRegistrationDeadline()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">
+            切換開放／截止鎖定狀態
+          </button>
+        </div>
+
+        <div>
+          <h3 class="text-base font-bold text-slate-900 mb-3">🕒 全縣報名與自助異動操作稽核日誌（Audit Logs）</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
+                  <th class="py-3 px-4">操作時間</th>
+                  <th class="py-3 px-4">學校／單位</th>
+                  <th class="py-3 px-4">操作人員</th>
+                  <th class="py-3 px-4">動作類型</th>
+                  <th class="py-3 px-4">異動明細內容</th>
+                </tr>
+              </thead>
+              <tbody id="admin-audit-logs-tbody" class="divide-y divide-slate-100 text-slate-700">
+                <!-- JS 動態產生 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       彈出視窗 1：線上單筆新增／編輯隊伍 Modal
+       ===================================================================== -->
+  <div id="modal-team-editor" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden fade-in">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modal-team-title" class="text-base font-bold text-slate-900">線上單筆新增參賽隊伍</h3>
+        <button onclick="closeTeamEditorModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveTeamForm(event)" class="p-6 space-y-4">
+        <input type="hidden" id="form-team-id" />
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">選擇競賽組別（已自動過濾本學制組別） <span class="text-red-500">*</span></label>
+          <select id="form-team-group" onchange="updateModalGroupRuleHint()" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium">
+            <!-- JS 動態填入 -->
+          </select>
+          <p id="modal-group-rule-hint" class="text-xs font-semibold text-sky-700 mt-1.5"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">隊伍名稱 <span class="text-red-500">*</span></label>
+            <input type="text" id="form-team-name" required placeholder="例如：蘭陽小創客隊" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">正取／備取志願 <span class="text-red-500">*</span></label>
+            <select id="form-team-priority" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm">
+              <option value="正取">正取</option>
+              <option value="備取">備取</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            參賽選手姓名（多位選手請用頓號「、」或逗號分隔） <span class="text-red-500">*</span>
+          </label>
+          <input type="text" id="form-team-students" required placeholder="例如：王小明、林小美" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          <p class="text-[11px] text-slate-500 mt-1">
+            💡 測試小技巧：在國小公開組輸入「<strong>王小明</strong>」會觸發歷年特優紅燈攔截；輸入「<strong>陳宇軒</strong>」會觸發同名同姓黃燈覆核提示！
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">指導教師姓名 <span class="text-red-500">*</span></label>
+            <input type="text" id="form-team-teacher" required placeholder="例如：陳大文" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">人工覆核／備註說明</label>
+            <input type="text" id="form-team-note" placeholder="選填（如同名同姓確認說明）" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeTeamEditorModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer">取消</button>
+          <button type="submit" class="theme-primary-btn px-5 py-2 rounded-xl text-white text-xs font-bold shadow-sm cursor-pointer">儲存隊伍並執行防呆檢核</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       彈出視窗 2：新增歷年得獎名單 Modal
+       ===================================================================== -->
+  <div id="modal-add-winner" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden fade-in">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">新增 114學年度 Scratch 得獎選手</h3>
+        <button onclick="closeAddWinnerModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleAddWinnerSubmit(event)" class="p-6 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">得獎組別</label>
+          <input type="text" id="winner-form-group" required value="國小 Scratch 動畫公開組" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">獎項</label>
+            <select id="winner-form-award" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm">
+              <option value="特優">特優</option>
+              <option value="優等">優等</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">就讀學校</label>
+            <input type="text" id="winner-form-school" required placeholder="例如：宜蘭縣立光復國小" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">學生姓名 <span class="text-red-500">*</span></label>
+            <input type="text" id="winner-form-student" required placeholder="例如：張小寶" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">輔助識別（學號／生日）</label>
+            <input type="text" id="winner-form-id" placeholder="例如：111045" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeAddWinnerModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">加入升組比對庫</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 頁尾 -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 mt-auto text-center text-xs text-slate-500">
+    115學年度宜蘭縣國民中小學科技領域應用競賽線上報名與管理平台 ｜ 宜蘭縣政府教育處 資訊教育與科技領域輔導團
+  </footer>
+
+  <!-- =====================================================================
+       核心資料模型、規則引擎與互動邏輯
+       ===================================================================== -->
+  <script>
+    /**
+     * 1. 115學年度競賽組別、名額上限與人數規定（完全依規格書精準建置）
+     */
+    const CONTEST_RULES = [
+      // A. 資訊科技應用競賽（115/12/30，不限隊數，需提報監考人員，每15隊1名）
+      { id: 'IT-JR-1', category: 'IT', categoryName: '資訊科技應用競賽', date: '115/12/30', level: 'junior', name: '國中 Scratch 生活應用組', maxTeams: null, minMembers: 2, maxMembers: 2, isScratchPublic: false },
+      { id: 'IT-JR-2', category: 'IT', categoryName: '資訊科技應用競賽', date: '115/12/30', level: 'junior', name: '國中 APP 遊戲組', maxTeams: null, minMembers: 2, maxMembers: 2, isScratchPublic: false },
+      { id: 'IT-JR-3', category: 'IT', categoryName: '資訊科技應用競賽', date: '115/12/30', level: 'junior', name: '國中 APP 生活應用組', maxTeams: null, minMembers: 2, maxMembers: 2, isScratchPublic: false },
+      { id: 'IT-JR-4', category: 'IT', categoryName: '資訊科技應用競賽', date: '115/12/30', level: 'junior', name: '國中創意實作競賽資訊科技組', maxTeams: null, minMembers: 2, maxMembers: 3, isScratchPublic: false },
+
+      { id: 'IT-EL-1', category: 'IT', categoryName: '資訊科技應用競賽', date: '115/12/30', level: 'elementary', name: '國小 Scratch 動畫公開組', maxTeams: null, minMembers: 2, maxMembers: 2, isScratchPublic: true, challengeTargetId: 'IT-EL-2' },
+      { id: 'IT-EL-2', category: 'IT', categoryName: '資訊科技應用競賽', date: '115/12/30', level: 'elementary', name: '國小 Scratch 動畫挑戰組', maxTeams: null, minMembers: 2, maxMembers: 2, isScratchPublic: false },
+      { id: 'IT-EL-3', category: 'IT', categoryName: '資訊科技應用競賽', date: '115/12/30', level: 'elementary', name: '國小 Scratch 遊戲公開組', maxTeams: null, minMembers: 2, maxMembers: 2, isScratchPublic: true, challengeTargetId: 'IT-EL-4' },
+      { id: 'IT-EL-4', category: 'IT', categoryName: '資訊科技應用競賽', date: '115/12/30', level: 'elementary', name: '國小 Scratch 遊戲挑戰組', maxTeams: null, minMembers: 2, maxMembers: 2, isScratchPublic: false },
+      { id: 'IT-EL-5', category: 'IT', categoryName: '資訊科技應用競賽', date: '115/12/30', level: 'elementary', name: '國小創意實作競賽資訊科技組', maxTeams: null, minMembers: 2, maxMembers: 3, isScratchPublic: false },
+
+      // B. 生活科技應用競賽（116/1/9-1/10，設有全縣總隊伍上限，免提報監考人員）
+      { id: 'LT-JR-1', category: 'LT', categoryName: '生活科技應用競賽', date: '116/1/9~10', level: 'junior', name: '機構與結構組', maxTeams: 40, minMembers: 2, maxMembers: 3 },
+      { id: 'LT-JR-2', category: 'LT', categoryName: '生活科技應用競賽', date: '116/1/9~10', level: 'junior', name: '動力與能源組', maxTeams: 40, minMembers: 2, maxMembers: 3 },
+      { id: 'LT-JR-3', category: 'LT', categoryName: '生活科技應用競賽', date: '116/1/9~10', level: 'junior', name: 'AI 人工智慧機電與控制組', maxTeams: 30, minMembers: 2, maxMembers: 2 },
+      { id: 'LT-JR-4', category: 'LT', categoryName: '生活科技應用競賽', date: '116/1/9~10', level: 'junior', name: '創意實作競賽國中生活科技組', maxTeams: 20, minMembers: 3, maxMembers: 3 },
+      { id: 'LT-JR-5', category: 'LT', categoryName: '生活科技應用競賽', date: '116/1/9~10', level: 'junior', name: '創意實作競賽國中科技任務組', maxTeams: 20, minMembers: 2, maxMembers: 3 },
+
+      { id: 'LT-EL-1', category: 'LT', categoryName: '生活科技應用競賽', date: '116/1/9~10', level: 'elementary', name: '國小科技（小木車）組', maxTeams: 50, minMembers: 2, maxMembers: 3 },
+      { id: 'LT-EL-2', category: 'LT', categoryName: '生活科技應用競賽', date: '116/1/9~10', level: 'elementary', name: '機電與控制組', maxTeams: 30, minMembers: 2, maxMembers: 2 },
+      { id: 'LT-EL-3', category: 'LT', categoryName: '生活科技應用競賽', date: '116/1/9~10', level: 'elementary', name: '創意實作競賽國小科技任務組', maxTeams: 20, minMembers: 2, maxMembers: 4 }
+    ];
+
+    // 宜蘭縣 12 鄉鎮市代表性國中小清單（含行政區地理屬性）
+    const YILAN_SCHOOLS = [
+      // 國小
+      { id: 'EL-01', level: 'elementary', district: '宜蘭市', name: '宜蘭縣立光復國小', contactName: '林志明 資訊組長', phone: '03-9322156#210', email: 'kfes_it@tmail.ilc.edu.tw' },
+      { id: 'EL-02', level: 'elementary', district: '宜蘭市', name: '宜蘭縣立宜蘭國小', contactName: '陳雅婷 老師', phone: '03-9322014#112', email: 'iles_tech@tmail.ilc.edu.tw' },
+      { id: 'EL-03', level: 'elementary', district: '羅東鎮', name: '宜蘭縣立公正國小', contactName: '張建宏 資訊組長', phone: '03-9542311#305', email: 'gzes_it@tmail.ilc.edu.tw' },
+      { id: 'EL-04', level: 'elementary', district: '羅東鎮', name: '宜蘭縣立羅東國小', contactName: '黃淑芬 老師', phone: '03-9542032#204', email: 'ldes_info@tmail.ilc.edu.tw' },
+      { id: 'EL-05', level: 'elementary', district: '頭城鎮', name: '宜蘭縣立頭城國小', contactName: '游宗翰 組長', phone: '03-9772004#118', email: 'tces_it@tmail.ilc.edu.tw' },
+      { id: 'EL-06', level: 'elementary', district: '礁溪鄉', name: '宜蘭縣立礁溪國小', contactName: '吳俊傑 資訊組長', phone: '03-9882024#115', email: 'jxes_it@tmail.ilc.edu.tw' },
+      { id: 'EL-07', level: 'elementary', district: '員山鄉', name: '宜蘭縣立員山國小', contactName: '蔡佩珊 老師', phone: '03-9222015#120', email: 'yses_tech@tmail.ilc.edu.tw' },
+      { id: 'EL-08', level: 'elementary', district: '壯圍鄉', name: '宜蘭縣立壯圍國小', contactName: '賴建宇 組長', phone: '03-9382012#110', email: 'jwes_it@tmail.ilc.edu.tw' },
+      { id: 'EL-09', level: 'elementary', district: '五結鄉', name: '宜蘭縣立五結國小', contactName: '鄭怡君 老師', phone: '03-9502016#114', email: 'wjes_info@tmail.ilc.edu.tw' },
+      { id: 'EL-10', level: 'elementary', district: '冬山鄉', name: '宜蘭縣立冬山國小', contactName: '李佳蓉 老師', phone: '03-9591015#108', email: 'dses_it@tmail.ilc.edu.tw' },
+      { id: 'EL-11', level: 'elementary', district: '三星鄉', name: '宜蘭縣立三星國小', contactName: '簡志豪 組長', phone: '03-9892012#112', email: 'sxes_it@tmail.ilc.edu.tw' },
+      { id: 'EL-12', level: 'elementary', district: '蘇澳鎮', name: '宜蘭縣立蘇澳國小', contactName: '許家瑋 老師', phone: '03-9962014#115', email: 'saes_tech@tmail.ilc.edu.tw' },
+      { id: 'EL-13', level: 'elementary', district: '大同鄉', name: '宜蘭縣立四季國小', contactName: '高文傑 老師', phone: '03-9809004#105', email: 'sjes_it@tmail.ilc.edu.tw' },
+      { id: 'EL-14', level: 'elementary', district: '南澳鄉', name: '宜蘭縣立南澳國小', contactName: '林美惠 組長', phone: '03-9981014#106', email: 'naes_it@tmail.ilc.edu.tw' },
+
+      // 國中
+      { id: 'JR-01', level: 'junior', district: '宜蘭市', name: '宜蘭縣立復興國中', contactName: '周冠宇 資訊組長', phone: '03-9322634#212', email: 'fsjh_it@tmail.ilc.edu.tw' },
+      { id: 'JR-02', level: 'junior', district: '宜蘭市', name: '宜蘭縣立宜蘭國中', contactName: '劉怡君 生科老師', phone: '03-9322117#310', email: 'iljh_tech@tmail.ilc.edu.tw' },
+      { id: 'JR-03', level: 'junior', district: '羅東鎮', name: '宜蘭縣立羅東國中', contactName: '鄭文豪 資訊組長', phone: '03-9542019#220', email: 'ldjh_it@tmail.ilc.edu.tw' },
+      { id: 'JR-04', level: 'junior', district: '羅東鎮', name: '宜蘭縣立國華國中', contactName: '許家豪 生科組長', phone: '03-9544345#215', email: 'khjh_tech@tmail.ilc.edu.tw' },
+      { id: 'JR-05', level: 'junior', district: '頭城鎮', name: '宜蘭縣立頭城國中', contactName: '林柏翰 老師', phone: '03-9772018#210', email: 'tcjh_it@tmail.ilc.edu.tw' },
+      { id: 'JR-06', level: 'junior', district: '礁溪鄉', name: '宜蘭縣立礁溪國中', contactName: '陳信宏 組長', phone: '03-9882034#212', email: 'jxjh_it@tmail.ilc.edu.tw' },
+      { id: 'JR-07', level: 'junior', district: '員山鄉', name: '宜蘭縣立員山國中', contactName: '王淑貞 老師', phone: '03-9222024#208', email: 'ysjh_tech@tmail.ilc.edu.tw' },
+      { id: 'JR-08', level: 'junior', district: '壯圍鄉', name: '宜蘭縣立壯圍國中', contactName: '張哲瑋 組長', phone: '03-9382024#211', email: 'jwjh_it@tmail.ilc.edu.tw' },
+      { id: 'JR-09', level: 'junior', district: '五結鄉', name: '宜蘭縣立五結國中', contactName: '黃雅雯 老師', phone: '03-9502024#215', email: 'wjjh_it@tmail.ilc.edu.tw' },
+      { id: 'JR-10', level: 'junior', district: '冬山鄉', name: '宜蘭縣立冬山國中', contactName: '吳佳樺 組長', phone: '03-9591021#130', email: 'dsjh_it@tmail.ilc.edu.tw' },
+      { id: 'JR-11', level: 'junior', district: '三星鄉', name: '宜蘭縣立三星國中', contactName: '李明哲 老師', phone: '03-9892024#209', email: 'sxjh_tech@tmail.ilc.edu.tw' },
+      { id: 'JR-12', level: 'junior', district: '蘇澳鎮', name: '宜蘭縣立蘇澳國中', contactName: '蔡宗憲 組長', phone: '03-9962024#214', email: 'sajh_it@tmail.ilc.edu.tw' },
+      { id: 'JR-13', level: 'junior', district: '大同鄉', name: '宜蘭縣立大同國中', contactName: '陳志強 老師', phone: '03-9801014#112', email: 'dtjh_it@tmail.ilc.edu.tw' },
+      { id: 'JR-14', level: 'junior', district: '南澳鄉', name: '宜蘭縣立南澳高中(國中部)', contactName: '林俊宏 老師', phone: '03-9981024#210', email: 'najh_it@tmail.ilc.edu.tw' }
+    ];
+
+    // 宜蘭縣 12 鄉鎮市地理鄰近拓樸圖（用於監考跨校就近分配）
+    const DISTRICT_NEIGHBORS = {
+      '宜蘭市': ['員山鄉', '壯圍鄉', '礁溪鄉', '羅東鎮'],
+      '羅東鎮': ['五結鄉', '冬山鄉', '三星鄉', '宜蘭市'],
+      '頭城鎮': ['礁溪鄉', '壯圍鄉', '宜蘭市'],
+      '礁溪鄉': ['頭城鎮', '宜蘭市', '壯圍鄉', '員山鄉'],
+      '員山鄉': ['宜蘭市', '三星鄉', '礁溪鄉', '羅東鎮'],
+      '壯圍鄉': ['宜蘭市', '五結鄉', '礁溪鄉', '頭城鎮'],
+      '五結鄉': ['羅東鎮', '冬山鄉', '宜蘭市', '壯圍鄉'],
+      '冬山鄉': ['羅東鎮', '五結鄉', '蘇澳鎮', '三星鄉'],
+      '三星鄉': ['羅東鎮', '冬山鄉', '員山鄉', '大同鄉'],
+      '蘇澳鎮': ['冬山鄉', '五結鄉', '南澳鄉', '羅東鎮'],
+      '大同鄉': ['三星鄉', '員山鄉', '冬山鄉'],
+      '南澳鄉': ['蘇澳鎮', '冬山鄉']
+    };
+
+    /**
+     * 2. 系統狀態中心（預載合理示範資料，讓使用者進入即可預覽運作）
+     */
+    let state = {
+      viewMode: 'portal', // 'portal' | 'elementary' | 'junior' | 'admin'
+      wizardStep: 1,
+      adminTab: 'stats',
+      selectedSchoolId: 'EL-01',
+      isRegistrationOpen: true,
+      teamsPerProctor: 15, // 每 15 隊（含）提報 1 名監考
+
+      // 114學年度 Scratch 特優/優等得獎名單庫
+      historyWinners: [
+        { id: 'W-1', year: '114學年度', group: '國小 Scratch 動畫公開組', award: '特優', school: '宜蘭縣立光復國小', student: '王小明', extraId: '110042' },
+        { id: 'W-2', year: '114學年度', group: '國小 Scratch 遊戲公開組', award: '優等', school: '宜蘭縣立公正國小', student: '林子涵', extraId: '110118' },
+        { id: 'W-3', year: '114學年度', group: '國小 Scratch 動畫公開組', award: '優等', school: '宜蘭縣立宜蘭國小', student: '陳宇軒', extraId: '110089' }
+      ],
+
+      // 競賽考場清單（Admin 可調整需求人數）
+      examVenues: [
+        { id: 'V-1', name: '宜蘭國中考場（溪北主場）', district: '宜蘭市', needed: 3 },
+        { id: 'V-2', name: '光復國小考場（溪北資訊場）', district: '宜蘭市', needed: 2 },
+        { id: 'V-3', name: '羅東國中考場（溪南主場）', district: '羅東鎮', needed: 3 },
+        { id: 'V-4', name: '公正國小考場（溪南資訊場）', district: '羅東鎮', needed: 2 },
+        { id: 'V-5', name: '礁溪國小考場（北區分場）', district: '礁溪鄉', needed: 2 },
+        { id: 'V-6', name: '冬山國中考場（南區分場）', district: '冬山鄉', needed: 2 }
+      ],
+
+      // 報名隊伍清單
+      teams: [
+        { id: 'TM-1', schoolId: 'EL-01', groupId: 'IT-EL-1', teamName: '光復閃電動畫隊', students: ['王小明', '張小宇'], teacher: '林志明', priority: '正取', note: '', overrideSameName: false },
+        { id: 'TM-2', schoolId: 'EL-01', groupId: 'IT-EL-4', teamName: '龜山島程式小將', students: ['李佳恩', '黃冠霖'], teacher: '林志明', priority: '正取', note: '', overrideSameName: false },
+        { id: 'TM-3', schoolId: 'EL-01', groupId: 'LT-EL-1', teamName: '蘭陽極速小木車', students: ['吳承翰', '周品妍', '蔡秉勳'], teacher: '陳美玲', priority: '正取', note: '', overrideSameName: false },
+        { id: 'TM-4', schoolId: 'EL-03', groupId: 'IT-EL-3', teamName: '公正神射手', students: ['林子涵', '游凱翔'], teacher: '張建宏', priority: '正取', note: '', overrideSameName: false },
+        { id: 'TM-5', schoolId: 'EL-03', groupId: 'LT-EL-2', teamName: '羅東機電小尖兵', students: ['方宥任', '高子晴'], teacher: '張建宏', priority: '正取', note: '', overrideSameName: false },
+        { id: 'TM-6', schoolId: 'JR-01', groupId: 'IT-JR-1', teamName: '復興智慧生活家', students: ['蘇柏翰', '葉芷瑄'], teacher: '周冠宇', priority: '正取', note: '', overrideSameName: false },
+        { id: 'TM-7', schoolId: 'JR-01', groupId: 'LT-JR-1', teamName: '力學結構大師', students: ['謝承恩', '郭思妤', '何俊佑'], teacher: '周冠宇', priority: '正取', note: '', overrideSameName: false },
+        { id: 'TM-8', schoolId: 'JR-03', groupId: 'IT-JR-2', teamName: '羅東 APP 創客', students: ['曾奕翔', '簡妤臻'], teacher: '鄭文豪', priority: '正取', note: '', overrideSameName: false },
+        { id: 'TM-9', schoolId: 'JR-03', groupId: 'LT-JR-3', teamName: 'AI 機電先鋒', students: ['柯宇軒', '莊雅筑'], teacher: '鄭文豪', priority: '正取', note: '', overrideSameName: false }
+      ],
+
+      // 監考人員清單
+      proctors: [
+        { id: 'PR-1', schoolId: 'EL-01', name: '林志明', title: '資訊組長', phone: '0912-345-678', experienced: true, assignedVenueId: '', assignNote: '' },
+        { id: 'PR-2', schoolId: 'EL-03', name: '張建宏', title: '資訊組長', phone: '0922-888-123', experienced: true, assignedVenueId: '', assignNote: '' },
+        { id: 'PR-3', schoolId: 'JR-01', name: '周冠宇', title: '資訊組長', phone: '0933-555-777', experienced: true, assignedVenueId: '', assignNote: '' },
+        { id: 'PR-4', schoolId: 'JR-03', name: '鄭文豪', title: '資訊組長', phone: '0955-111-999', experienced: false, assignedVenueId: '', assignNote: '' }
+      ],
+
+      // 操作稽核日誌
+      auditLogs: [
+        { time: '2026/12/12 09:20:15', school: '宜蘭縣立光復國小', user: '林志明 資訊組長', action: '批次匯入', detail: '匯入 3 支參賽隊伍與 1 名監考教師' },
+        { time: '2026/12/12 10:12:40', school: '宜蘭縣立復興國中', user: '周冠宇 資訊組長', action: '新增隊伍', detail: '新增「復興智慧生活家」（國中 Scratch 生活應用組）' },
+        { time: '2026/12/12 14:05:00', school: '縣市主辦單位後台', user: '教育處競賽管理員', action: '維護得獎庫', detail: '匯入 114學年度 Scratch 特優/優等名單共 3 筆' }
+      ]
+    };
+
+    /**
+     * 3. 頁面初始化與角色大門分流切換
+     */
+    window.onload = function () {
+      lucide.createIcons();
+    };
+
+    function goHomePortal() {
+      state.viewMode = 'portal';
+      document.getElementById('view-portal').classList.remove('hidden');
+      document.getElementById('view-school').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('header-actions').classList.add('hidden');
+      document.getElementById('header-actions').classList.remove('flex');
+
+      // 恢復中性頂部主題
+      document.getElementById('top-eip-bar').className = 'bg-slate-800 text-white text-xs py-1.5 px-4 transition-colors duration-300';
+      document.getElementById('brand-icon-box').className = 'w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center shadow-sm transition-colors duration-300 shrink-0';
+      document.getElementById('header-user-info').textContent = '訪客模式（請選擇進入身分）';
+      lucide.createIcons();
+    }
+
+    function enterRole(role) {
+      state.viewMode = role;
+      document.getElementById('view-portal').classList.add('hidden');
+      document.getElementById('header-actions').classList.remove('hidden');
+      document.getElementById('header-actions').classList.add('flex');
+
+      const topBar = document.getElementById('top-eip-bar');
+      const brandBox = document.getElementById('brand-icon-box');
+      const rolePill = document.getElementById('active-role-pill');
+
+      if (role === 'admin') {
+        document.getElementById('view-school').classList.add('hidden');
+        document.getElementById('view-admin').classList.remove('hidden');
+
+        topBar.className = 'bg-slate-900 text-white text-xs py-1.5 px-4 transition-colors duration-300';
+        brandBox.className = 'w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center shadow-sm transition-colors duration-300 shrink-0';
+        rolePill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-800';
+        rolePill.textContent = '🛡️ 縣市主辦單位管理後台';
+        document.getElementById('header-user-info').textContent = '登入身分：宜蘭縣政府教育處 科技競賽管理者';
+
+        switchAdminTab('stats');
+      } else {
+        document.getElementById('view-admin').classList.add('hidden');
+        document.getElementById('view-school').classList.remove('hidden');
+
+        const isElem = role === 'elementary';
+        // 套用學制專屬主題色（國小暖綠 #15803d / 國中深藍 #1d4ed8）
+        topBar.className = isElem
+          ? 'bg-emerald-900 text-white text-xs py-1.5 px-4 transition-colors duration-300'
+          : 'bg-blue-900 text-white text-xs py-1.5 px-4 transition-colors duration-300';
+        brandBox.className = isElem
+          ? 'w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-sm transition-colors duration-300 shrink-0'
+          : 'w-10 h-10 rounded-xl bg-blue-700 text-white flex items-center justify-center shadow-sm transition-colors duration-300 shrink-0';
+        rolePill.className = isElem
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900'
+          : 'px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-900';
+        rolePill.textContent = isElem ? '🏫 國小學制報名專區' : '🎓 國中學制報名專區';
+
+        // 置頂懸浮狀態列主題色
+        const stickyBar = document.getElementById('sticky-summary-bar');
+        stickyBar.className = isElem
+          ? 'sticky top-[89px] sm:top-[93px] z-30 border-b shadow-xs transition-colors duration-300 bg-emerald-50/95 backdrop-blur-md border-emerald-200'
+          : 'sticky top-[89px] sm:top-[93px] z-30 border-b shadow-xs transition-colors duration-300 bg-blue-50/95 backdrop-blur-md border-blue-200';
+
+        // 更新所有主題主按鈕樣式
+        document.querySelectorAll('.theme-primary-btn').forEach(btn => {
+          btn.classList.remove('bg-emerald-700', 'hover:bg-emerald-800', 'bg-blue-700', 'hover:bg-blue-800');
+          if (isElem) {
+            btn.classList.add('bg-emerald-700', 'hover:bg-emerald-800');
+          } else {
+            btn.classList.add('bg-blue-700', 'hover:bg-blue-800');
+          }
+        });
+
+        // 過濾並填入該學制學校下拉選單
+        const schools = YILAN_SCHOOLS.filter(s => s.level === role);
+        const schoolSel = document.getElementById('school-selector');
+        schoolSel.innerHTML = schools.map(s => `<option value="${s.id}">[${s.district}] ${s.name}</option>`).join('');
+        if (!schools.some(s => s.id === state.selectedSchoolId)) {
+          state.selectedSchoolId = schools[0].id;
+        }
+        schoolSel.value = state.selectedSchoolId;
+
+        // 填入步驟 2 的組別篩選選單
+        const groups = CONTEST_RULES.filter(g => g.level === role);
+        const groupFilterSel = document.getElementById('filter-team-group');
+        groupFilterSel.innerHTML = `<option value="ALL">顯示全部組別（${groups.length} 組）</option>` +
+          groups.map(g => `<option value="${g.id}">[${g.category === 'IT' ? '資訊' : '生活'}] ${g.name}</option>`).join('');
+
+        onSchoolSelectChange();
+        goWizardStep(1);
+      }
+
+      syncDeadlineLockUI();
+      lucide.createIcons();
+    }
+
+    /**
+     * 4. 報名開放／截止鎖定狀態控制
+     */
+    function toggleRegistrationDeadline() {
+      state.isRegistrationOpen = !state.isRegistrationOpen;
+      const btn = document.getElementById('deadline-toggle-btn');
+      const label = document.getElementById('deadline-toggle-label');
+      const banner = document.getElementById('deadline-locked-banner');
+
+      if (state.isRegistrationOpen) {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full font-semibold transition cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs';
+        label.textContent = '報名開放中（截止：115/12/18 17:00）';
+        banner.classList.add('hidden');
+        showToast('已開啟報名時段：各校承辦人可自由新增、修改與刪除報名資料', 'success');
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full font-semibold transition cursor-pointer bg-amber-600 hover:bg-amber-500 text-white shadow-xs';
+        label.textContent = '報名已截止（學校端唯讀鎖定）';
+        banner.classList.remove('hidden');
+        showToast('已模擬報名截止時間到達：學校端所有異動與編輯功能已自動鎖定！', 'warning');
+      }
+
+      syncDeadlineLockUI();
+      if (state.viewMode === 'elementary' || state.viewMode === 'junior') {
+        renderTeamsTable();
+        renderStep3ProctorPanel();
+        renderStep4SummaryPanel();
+      }
+      lucide.createIcons();
+    }
+
+    function syncDeadlineLockUI() {
+      const isLocked = !state.isRegistrationOpen;
+      document.querySelectorAll('.editable-control').forEach(el => {
+        if ('disabled' in el) el.disabled = isLocked;
+        if (isLocked) {
+          el.classList.add('opacity-50', 'pointer-events-none');
+        } else {
+          el.classList.remove('opacity-50', 'pointer-events-none');
+        }
+      });
+    }
+
+    /**
+     * 5. 學校端四步驟精靈切換與置頂即時狀態更新
+     */
+    function goWizardStep(stepNum) {
+      state.wizardStep = stepNum;
+      const isElem = state.viewMode === 'elementary';
+      const activeBorder = isElem ? 'border-emerald-600 bg-emerald-50/70' : 'border-blue-700 bg-blue-50/70';
+      const activeCircle = isElem ? 'bg-emerald-700 text-white' : 'bg-blue-700 text-white';
+
+      for (let i = 1; i <= 4; i++) {
+        const btn = document.getElementById(`step-btn-${i}`);
+        const num = document.getElementById(`step-num-${i}`);
+        const panel = document.getElementById(`wizard-panel-${i}`);
+
+        if (i === stepNum) {
+          btn.className = `wizard-step-btn text-left p-3 rounded-xl border-2 transition cursor-pointer flex items-center gap-3 ${activeBorder}`;
+          num.className = `w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${activeCircle}`;
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'wizard-step-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 transition cursor-pointer flex items-center gap-3';
+          num.className = 'w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 bg-slate-100 text-slate-600';
+          panel.classList.add('hidden');
+        }
+      }
+
+      if (stepNum === 1) renderStep1RulesCards();
+      if (stepNum === 2) renderTeamsTable();
+      if (stepNum === 3) renderStep3ProctorPanel();
+      if (stepNum === 4) renderStep4SummaryPanel();
+
+      syncDeadlineLockUI();
+      lucide.createIcons();
+    }
+
+    function onSchoolSelectChange() {
+      state.selectedSchoolId = document.getElementById('school-selector').value;
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      if (!school) return;
+
+      document.getElementById('input-contact-name').value = school.contactName;
+      document.getElementById('input-contact-phone').value = school.phone;
+      document.getElementById('input-contact-email').value = school.email;
+      document.getElementById('step1-district-tag').textContent = `所屬行政區：${school.district}`;
+      document.getElementById('header-user-info').textContent = `EIP 帳號：${school.email}（${school.name}）`;
+
+      updateStickySummaryBar();
+      renderStep1RulesCards();
+      if (state.wizardStep === 2) renderTeamsTable();
+      if (state.wizardStep === 3) renderStep3ProctorPanel();
+      if (state.wizardStep === 4) renderStep4SummaryPanel();
+    }
+
+    function saveSchoolContact() {
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      if (!school) return;
+      school.contactName = document.getElementById('input-contact-name').value.trim();
+      school.phone = document.getElementById('input-contact-phone').value.trim();
+      school.email = document.getElementById('input-contact-email').value.trim();
+      addAuditLog(school.name, school.contactName, '更新承辦資料', `聯絡電話：${school.phone}`);
+      showToast('承辦人聯絡資料已即時儲存', 'success');
+    }
+
+    // 單一隊伍防呆檢核核心函數（人數檢核 + Scratch 歷年特優/優等升組檢核 + 同名同姓偵測）
+    function evaluateTeamValidation(team) {
+      const rule = CONTEST_RULES.find(r => r.id === team.groupId);
+      const issues = [];
+      let severity = 'ok'; // 'ok' | 'warning' | 'error'
+      let scratchMatch = null;
+
+      if (!rule) return { severity: 'error', issues: ['未知的組別代碼'], rule: null };
+
+      // 1. 每隊人數檢核
+      const memberCount = team.students.length;
+      if (memberCount < rule.minMembers || memberCount > rule.maxMembers) {
+        const reqStr = rule.minMembers === rule.maxMembers ? `限 ${rule.minMembers} 人` : `${rule.minMembers} 至 ${rule.maxMembers} 人`;
+        issues.push({ type: 'error', text: `人數不符：目前 ${memberCount} 人（規定${reqStr}）` });
+        severity = 'error';
+      }
+
+      // 2. Scratch 公開組升組資格自動比對（前年度特優/優等僅得報挑戰組）
+      if (rule.isScratchPublic) {
+        const school = YILAN_SCHOOLS.find(s => s.id === team.schoolId);
+        for (const studentName of team.students) {
+          const hit = state.historyWinners.find(w => w.student.trim() === studentName.trim());
+          if (hit) {
+            scratchMatch = hit;
+            // 若同校或未覆核 -> 判定為紅燈阻擋；若不同校（疑似同名同姓）且尚未覆核 -> 黃燈人工覆核提示
+            const isSameSchool = school && hit.school.includes(school.name.replace('宜蘭縣立', ''));
+            if (isSameSchool) {
+              issues.push({
+                type: 'error',
+                text: `升組限制阻擋：「${hit.student}」曾獲 ${hit.year} ${hit.award}，不得報公開組，須改報「挑戰組」`
+              });
+              severity = 'error';
+            } else if (!team.overrideSameName) {
+              issues.push({
+                type: 'warning',
+                text: `疑似同名同姓警示：「${hit.student}」與 ${hit.year} ${hit.award}得主（${hit.school}）同名，請確認或改報挑戰組`
+              });
+              if (severity !== 'error') severity = 'warning';
+            }
+            break;
+          }
+        }
+      }
+
+      return { severity, issues, scratchMatch, rule };
+    }
+
+    function updateStickySummaryBar() {
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      if (!school) return;
+
+      const schoolTeams = state.teams.filter(t => t.schoolId === school.id);
+      const primaryCount = schoolTeams.filter(t => t.priority === '正取').length;
+      const backupCount = schoolTeams.filter(t => t.priority === '備取').length;
+      const itCount = schoolTeams.filter(t => CONTEST_RULES.find(r => r.id === t.groupId)?.category === 'IT').length;
+
+      const requiredProctors = itCount === 0 ? 0 : Math.ceil(itCount / state.teamsPerProctor);
+      const submittedProctors = state.proctors.filter(p => p.schoolId === school.id).length;
+
+      document.getElementById('sticky-school-name').innerHTML = `<i data-lucide="building-2" class="w-4 h-4"></i><span>${school.name}（${school.district}）</span>`;
+      document.getElementById('sticky-total-teams').textContent = schoolTeams.length;
+      document.getElementById('sticky-primary-teams').textContent = primaryCount;
+      document.getElementById('sticky-backup-teams').textContent = backupCount;
+      document.getElementById('sticky-it-teams').textContent = itCount;
+
+      const statusBadge = document.getElementById('sticky-proctor-status');
+      if (itCount === 0) {
+        statusBadge.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300';
+        statusBadge.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i><span>無資訊科技隊伍（免提報監考）</span>`;
+      } else if (submittedProctors < requiredProctors) {
+        statusBadge.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300 animate-pulse';
+        statusBadge.innerHTML = `<i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i><span>應報監考 ${requiredProctors} 名（已填 ${submittedProctors} 名，❌ 尚缺 ${requiredProctors - submittedProctors} 名）</span>`;
+      } else {
+        statusBadge.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+        statusBadge.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>應報監考 ${requiredProctors} 名（已填 ${submittedProctors} 名，✅ 達標）</span>`;
+      }
+      lucide.createIcons();
+    }
+
+    // 步驟 1：渲染本學制組別規則速查卡片
+    function renderStep1RulesCards() {
+      const level = state.viewMode;
+      const groups = CONTEST_RULES.filter(g => g.level === level);
+      const container = document.getElementById('step1-rules-cards');
+
+      container.innerHTML = groups.map(g => {
+        const countyPrimary = state.teams.filter(t => t.groupId === g.id && t.priority === '正取').length;
+        const memberDesc = g.minMembers === g.maxMembers ? `每隊限 ${g.minMembers} 人` : `每隊 ${g.minMembers} 至 ${g.maxMembers} 人`;
+        const capDesc = g.maxTeams
+          ? `全縣上限 ${g.maxTeams} 隊（已報 ${countyPrimary} 隊）`
+          : '不限全縣隊數（計入監考級距）';
+
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+                <span class="${g.category === 'IT' ? 'text-sky-700' : 'text-indigo-700'}">${g.categoryName}</span>
+                <span class="text-slate-400">${g.date}</span>
+              </div>
+              <div class="text-xs font-bold text-slate-900">${g.name}</div>
+            </div>
+            <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between text-[11px] text-slate-600">
+              <span>👥 ${memberDesc}</span>
+              <span class="font-semibold">${capDesc}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 6. 步驟 ②：隊伍管理、CSV 下載與批次匯入解析
+     */
+    function renderTeamsTable() {
+      const schoolId = state.selectedSchoolId;
+      const groupFilter = document.getElementById('filter-team-group').value;
+      const priorityFilter = document.getElementById('filter-team-priority').value;
+      const onlyAlerts = document.getElementById('filter-only-alerts').checked;
+      const isLocked = !state.isRegistrationOpen;
+
+      const allSchoolTeams = state.teams.filter(t => t.schoolId === schoolId);
+      let alertTotal = 0;
+      allSchoolTeams.forEach(t => {
+        if (evaluateTeamValidation(t).severity !== 'ok') alertTotal++;
+      });
+      document.getElementById('alert-badge-count').textContent = alertTotal;
+
+      const filtered = allSchoolTeams.filter(t => {
+        const evalRes = evaluateTeamValidation(t);
+        if (groupFilter !== 'ALL' && t.groupId !== groupFilter) return false;
+        if (priorityFilter !== 'ALL' && t.priority !== priorityFilter) return false;
+        if (onlyAlerts && evalRes.severity === 'ok') return false;
+        return true;
+      });
+
+      document.getElementById('filtered-teams-count').textContent = filtered.length;
+      const tbody = document.getElementById('teams-table-tbody');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-12 text-center text-slate-400 text-xs sm:text-sm">
+              目前沒有符合篩選條件的隊伍資料。您可點擊上方「線上單筆新增隊伍」或「載入模擬測試資料」進行操作！
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((t, index) => {
+        const { severity, issues, scratchMatch, rule } = evaluateTeamValidation(t);
+        const rowBg = severity === 'error' ? 'bg-red-50/40' : severity === 'warning' ? 'bg-amber-50/40' : 'hover:bg-slate-50';
+
+        const catTag = rule?.category === 'IT'
+          ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-800">資訊科技</span>'
+          : '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-100 text-indigo-800">生活科技</span>';
+
+        const priorityTag = t.priority === '正取'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">正取</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">備取</span>';
+
+        let statusHtml = '';
+        if (severity === 'ok') {
+          statusHtml = `<div class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span>檢核通過</span></div>`;
+          if (t.overrideSameName) {
+            statusHtml += `<div class="text-[11px] text-slate-500 mt-0.5">已人工覆核同名同姓（${t.note || '確認非同一人'}）</div>`;
+          }
+        } else {
+          statusHtml = `<div class="space-y-1.5">`;
+          issues.forEach(iss => {
+            const boxStyle = iss.type === 'error'
+              ? 'bg-red-100/80 border-red-300 text-red-800'
+              : 'bg-amber-100/80 border-amber-300 text-amber-900';
+            statusHtml += `<div class="px-2.5 py-1 rounded-lg border text-xs font-semibold ${boxStyle}">${iss.text}</div>`;
+          });
+
+          // 提供快速解決按鈕（一鍵改報挑戰組 / 同名同姓人工覆核）
+          if (scratchMatch && !isLocked) {
+            statusHtml += `<div class="flex flex-wrap gap-1.5 pt-0.5">`;
+            if (rule?.challengeTargetId) {
+              statusHtml += `
+                <button onclick="quickSwitchToChallenge('${t.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer">
+                  ↻ 一鍵改報「挑戰組」
+                </button>
+              `;
+            }
+            if (severity === 'warning') {
+              statusHtml += `
+                <button onclick="approveSameNameOverride('${t.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer">
+                  ✓ 確認為同名同姓（人工覆核放行）
+                </button>
+              `;
+            }
+            statusHtml += `</div>`;
+          }
+          statusHtml += `</div>`;
+        }
+
+        return `
+          <tr class="${rowBg} transition">
+            <td class="py-3.5 px-4 text-xs font-mono text-slate-400">${index + 1}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-1.5 mb-1">${catTag}<span class="text-[11px] text-slate-400">${rule?.date || ''}</span></div>
+              <div class="text-xs sm:text-sm font-bold text-slate-800">${rule?.name || t.groupId}</div>
+            </td>
+            <td class="py-3.5 px-4 font-bold text-slate-900 text-xs sm:text-sm">${t.teamName}</td>
+            <td class="py-3.5 px-4">
+              <div class="text-xs font-semibold text-slate-800">${t.students.join('、')}</div>
+              <div class="text-[11px] text-slate-500">共 ${t.students.length} 人（規定 ${rule?.minMembers === rule?.maxMembers ? `限${rule?.minMembers}人` : `${rule?.minMembers}~${rule?.maxMembers}人`}）</div>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-700">${t.teacher}</td>
+            <td class="py-3.5 px-4">${priorityTag}</td>
+            <td class="py-3.5 px-4">${statusHtml}</td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              ${isLocked
+                ? `<span class="text-xs text-slate-400 font-medium">唯讀鎖定</span>`
+                : `
+                  <button onclick="openTeamEditorModal('${t.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold mr-1 cursor-pointer">編輯</button>
+                  <button onclick="deleteTeamById('${t.id}')" class="px-2.5 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-bold cursor-pointer">刪除</button>
+                `
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function downloadCsvTemplate() {
+      const isElem = state.viewMode === 'elementary';
+      const rows = isElem
+        ? [
+            ['組別代碼(必填)', '組別名稱(參考用)', '隊伍名稱(必填)', '參賽選手姓名_頓號分隔(必填)', '指導教師(必填)', '正備取_正取或備取(必填)'],
+            ['IT-EL-1', '國小 Scratch 動畫公開組', '蘭陽小動畫家', '林小宇、張雅筑', '王老師', '正取'],
+            ['IT-EL-4', '國小 Scratch 遊戲挑戰組', '程式小高手', '陳冠宇、黃子軒', '王老師', '正取'],
+            ['LT-EL-1', '國小科技（小木車）組', '極速小木車', '李品妍、吳柏翰、周子翔', '李老師', '備取']
+          ]
+        : [
+            ['組別代碼(必填)', '組別名稱(參考用)', '隊伍名稱(必填)', '參賽選手姓名_頓號分隔(必填)', '指導教師(必填)', '正備取_正取或備取(必填)'],
+            ['IT-JR-1', '國中 Scratch 生活應用組', '智慧節能小幫手', '周子翔、蔡宜庭', '陳老師', '正取'],
+            ['LT-JR-3', 'AI 人工智慧機電與控制組', 'AI 戰神隊', '許家瑋、鄭宇恩', '林老師', '正取']
+          ];
+
+      // 加上 UTF-8 BOM (\uFEFF) 確保 Windows Excel 直接雙擊開啟不會變亂碼
+      const csvStr = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `115學年度宜蘭縣科技競賽報名範本_${isElem ? '國小組' : '國中組'}.csv`;
+      link.click();
+      showToast('已下載標準 CSV 匯入範本（Excel 開啟不亂碼）', 'success');
+    }
+
+    function handleCsvFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const text = e.target.result;
+        const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+        const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+        let added = 0;
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',');
+          if (cols.length < 5) continue;
+          const groupId = cols[0].trim();
+          const teamName = cols[2].trim();
+          const students = cols[3].split(/[、;；\s]+/).map(s => s.trim()).filter(Boolean);
+          const teacher = cols[4].trim();
+          const priority = (cols[5] && cols[5].trim() === '備取') ? '備取' : '正取';
+
+          if (CONTEST_RULES.some(r => r.id === groupId && r.level === state.viewMode)) {
+            state.teams.push({
+              id: `TM-CSV-${Date.now()}-${i}`,
+              schoolId: school.id,
+              groupId,
+              teamName,
+              students,
+              teacher,
+              priority,
+              note: 'CSV 批次匯入',
+              overrideSameName: false
+            });
+            added++;
+          }
+        }
+
+        addAuditLog(school.name, school.contactName, 'CSV 批次匯入', `匯入 ${added} 支參賽隊伍`);
+        showToast(`CSV 解析完成！成功匯入 ${added} 支隊伍並自動完成防呆檢核`, 'success');
+        event.target.value = '';
+        updateStickySummaryBar();
+        renderTeamsTable();
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    // 一鍵載入模擬測試資料（包含大校超過15隊觸發監考跳升 + 人數錯誤 + Scratch 歷年得獎紅燈 + 同名同姓黃燈）
+    function injectStressTestBatch() {
+      if (!state.isRegistrationOpen) return;
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      const isElem = state.viewMode === 'elementary';
+
+      const mockBatch = isElem
+        ? [
+            // 1. 歷年特優報公開組（紅燈阻擋）
+            { groupId: 'IT-EL-1', teamName: '測試紅燈-歷年特優報公開組', students: ['王小明', '劉小華'], teacher: '林老師', priority: '正取' },
+            // 2. 同名同姓（外校得獎者陳宇軒，黃燈提醒人工覆核）
+            { groupId: 'IT-EL-1', teamName: '測試黃燈-同名同姓覆核隊', students: ['陳宇軒', '周小倫'], teacher: '林老師', priority: '正取' },
+            // 3. 人數不符（規定限2人，卻填3人）
+            { groupId: 'LT-EL-2', teamName: '測試紅燈-人數超額隊', students: ['許一', '許二', '許三'], teacher: '陳老師', priority: '正取' },
+            // 4~18. 正常資訊科技隊伍（讓總數突破 15 隊，測試監考人員自動跳升為 2 名！）
+            ...Array.from({ length: 14 }, (_, idx) => ({
+              groupId: idx % 2 === 0 ? 'IT-EL-2' : 'IT-EL-4',
+              teamName: `${school.name.slice(-4)}資訊代表隊 #${idx + 4}`,
+              students: [`選手${idx + 4}A`, `選手${idx + 4}B`],
+              teacher: school.contactName.split(' ')[0],
+              priority: idx < 11 ? '正取' : '備取'
+            }))
+          ]
+        : [
+            // 國中人數不符案例（規定限3人，只填2人）
+            { groupId: 'LT-JR-4', teamName: '測試紅燈-國中人數不足隊', students: ['張同學', '李同學'], teacher: '周老師', priority: '正取' },
+            ...Array.from({ length: 16 }, (_, idx) => ({
+              groupId: idx % 2 === 0 ? 'IT-JR-1' : 'IT-JR-2',
+              teamName: `${school.name.slice(-4)}資訊代表隊 #${idx + 2}`,
+              students: [`國中選手${idx + 2}A`, `國中選手${idx + 2}B`],
+              teacher: school.contactName.split(' ')[0],
+              priority: idx < 13 ? '正取' : '備取'
+            }))
+          ];
+
+      mockBatch.forEach((item, idx) => {
+        state.teams.push({
+          id: `TM-MOCK-${Date.now()}-${idx}`,
+          schoolId: school.id,
+          groupId: item.groupId,
+          teamName: item.teamName,
+          students: item.students,
+          teacher: item.teacher,
+          priority: item.priority,
+          note: '模擬測試資料',
+          overrideSameName: false
+        });
+      });
+
+      addAuditLog(school.name, school.contactName, '批次測試匯入', `載入 ${mockBatch.length} 支測試隊伍（含異常檢核案例）`);
+      showToast(`已載入 ${mockBatch.length} 支測試隊伍！請觀察上方監考人力自動跳升為 2 名，以及表格中的紅黃燈提示`, 'warning');
+      updateStickySummaryBar();
+      renderTeamsTable();
+    }
+
+    function quickSwitchToChallenge(teamId) {
+      const team = state.teams.find(t => t.id === teamId);
+      const rule = CONTEST_RULES.find(r => r.id === team?.groupId);
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      if (!team || !rule?.challengeTargetId) return;
+
+      const targetRule = CONTEST_RULES.find(r => r.id === rule.challengeTargetId);
+      team.groupId = targetRule.id;
+      addAuditLog(school.name, school.contactName, '一鍵升組調整', `「${team.teamName}」已轉報「${targetRule.name}」`);
+      showToast(`已成功將「${team.teamName}」轉報至【${targetRule.name}】！`, 'success');
+      updateStickySummaryBar();
+      renderTeamsTable();
+    }
+
+    function approveSameNameOverride(teamId) {
+      const team = state.teams.find(t => t.id === teamId);
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      if (!team) return;
+
+      team.overrideSameName = true;
+      team.note = '承辦人已核對學號確認為同名同姓不同人';
+      addAuditLog(school.name, school.contactName, '同名同姓人工覆核', `放行「${team.teamName}」保留於公開組`);
+      showToast('已完成人工覆核標記，該隊伍已轉為綠燈通過', 'success');
+      renderTeamsTable();
+    }
+
+    // 單筆新增／編輯隊伍 Modal
+    function openTeamEditorModal(teamId = null) {
+      if (!state.isRegistrationOpen) return;
+      const modal = document.getElementById('modal-team-editor');
+      const groupSel = document.getElementById('form-team-group');
+      const availableGroups = CONTEST_RULES.filter(g => g.level === state.viewMode);
+
+      groupSel.innerHTML = availableGroups.map(g => `<option value="${g.id}">[${g.category === 'IT' ? '資訊' : '生活'}] ${g.name}</option>`).join('');
+
+      if (teamId) {
+        const t = state.teams.find(item => item.id === teamId);
+        document.getElementById('modal-team-title').textContent = '編輯參賽隊伍資料';
+        document.getElementById('form-team-id').value = t.id;
+        groupSel.value = t.groupId;
+        document.getElementById('form-team-name').value = t.teamName;
+        document.getElementById('form-team-priority').value = t.priority;
+        document.getElementById('form-team-students').value = t.students.join('、');
+        document.getElementById('form-team-teacher').value = t.teacher;
+        document.getElementById('form-team-note').value = t.note || '';
+      } else {
+        document.getElementById('modal-team-title').textContent = '線上單筆新增參賽隊伍';
+        document.getElementById('form-team-id').value = '';
+        document.getElementById('form-team-name').value = '';
+        document.getElementById('form-team-priority').value = '正取';
+        document.getElementById('form-team-students').value = '';
+        document.getElementById('form-team-teacher').value = '';
+        document.getElementById('form-team-note').value = '';
+      }
+
+      updateModalGroupRuleHint();
+      modal.classList.remove('hidden');
+    }
+
+    function closeTeamEditorModal() {
+      document.getElementById('modal-team-editor').classList.add('hidden');
+    }
+
+    function updateModalGroupRuleHint() {
+      const groupId = document.getElementById('form-team-group').value;
+      const g = CONTEST_RULES.find(item => item.id === groupId);
+      if (!g) return;
+      const currentCountyPrimary = state.teams.filter(t => t.groupId === groupId && t.priority === '正取').length;
+      const memberRule = g.minMembers === g.maxMembers ? `每隊限 ${g.minMembers} 人` : `每隊 ${g.minMembers} 至 ${g.maxMembers} 人`;
+      const capRule = g.maxTeams ? `｜全縣總上限 ${g.maxTeams} 隊（目前全縣正取 ${currentCountyPrimary} 隊）` : '｜資訊科技組（計入監考級距）';
+      document.getElementById('modal-group-rule-hint').textContent = `規範提示：${memberRule}${capRule}`;
+    }
+
+    function handleSaveTeamForm(e) {
+      e.preventDefault();
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      const editId = document.getElementById('form-team-id').value;
+      const groupId = document.getElementById('form-team-group').value;
+      const teamName = document.getElementById('form-team-name').value.trim();
+      let priority = document.getElementById('form-team-priority').value;
+      const students = document.getElementById('form-team-students').value.split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean);
+      const teacher = document.getElementById('form-team-teacher').value.trim();
+      const note = document.getElementById('form-team-note').value.trim();
+
+      const rule = CONTEST_RULES.find(r => r.id === groupId);
+
+      // 生活科技全縣隊伍總上限自動轉列備取防呆
+      if (rule && rule.maxTeams && priority === '正取') {
+        const currentCountyPrimary = state.teams.filter(t => t.groupId === groupId && t.priority === '正取' && t.id !== editId).length;
+        if (currentCountyPrimary >= rule.maxTeams) {
+          priority = '備取';
+          showToast(`「${rule.name}」全縣正取已達上限 ${rule.maxTeams} 隊，系統已自動將本隊轉列為「備取」！`, 'warning');
+        }
+      }
+
+      if (editId) {
+        const idx = state.teams.findIndex(t => t.id === editId);
+        state.teams[idx] = { ...state.teams[idx], groupId, teamName, priority, students, teacher, note };
+        addAuditLog(school.name, school.contactName, '修改隊伍', `編輯「${teamName}」（${rule.name}，${priority}）`);
+        showToast('隊伍資料已更新並重新執行防呆檢核', 'success');
+      } else {
+        state.teams.push({
+          id: `TM-${Date.now()}`,
+          schoolId: school.id,
+          groupId,
+          teamName,
+          students,
+          teacher,
+          priority,
+          note,
+          overrideSameName: false
+        });
+        addAuditLog(school.name, school.contactName, '新增隊伍', `新增「${teamName}」（${rule.name}，${priority}）`);
+        showToast(`已新增隊伍「${teamName}」`, 'success');
+      }
+
+      closeTeamEditorModal();
+      updateStickySummaryBar();
+      renderTeamsTable();
+    }
+
+    function deleteTeamById(teamId) {
+      if (!state.isRegistrationOpen) return;
+      const team = state.teams.find(t => t.id === teamId);
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      if (!team) return;
+
+      state.teams = state.teams.filter(t => t.id !== teamId);
+      addAuditLog(school.name, school.contactName, '刪除隊伍', `移除「${team.teamName}」，同步釋出名額與重算監考級距`);
+      showToast(`已刪除「${team.teamName}」，名額與監考人數已即時重算`, 'info');
+      updateStickySummaryBar();
+      renderTeamsTable();
+    }
+
+    /**
+     * 7. 步驟 ③：填報監考人員（智慧判斷免提報 / 級距連動）
+     */
+    function renderStep3ProctorPanel() {
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      const container = document.getElementById('step3-proctor-body');
+      const isLocked = !state.isRegistrationOpen;
+
+      const itTeams = state.teams.filter(t => t.schoolId === school.id && CONTEST_RULES.find(r => r.id === t.groupId)?.category === 'IT');
+      const requiredCount = itTeams.length === 0 ? 0 : Math.ceil(itTeams.length / state.teamsPerProctor);
+      const schoolProctors = state.proctors.filter(p => p.schoolId === school.id);
+
+      // 智慧條件判斷：若資訊科技報名 0 隊（只報生活科技），直接顯示免提報綠燈卡
+      if (itTeams.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 rounded-2xl bg-emerald-50 border border-emerald-200 text-center max-w-xl mx-auto my-4">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="check-circle-2" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-base font-bold text-emerald-950">貴校未報名資訊科技應用競賽，依規定免提報監考人員！</h3>
+            <p class="text-xs text-emerald-800 mt-1.5 leading-relaxed">
+              生活科技應用競賽免提報監考人員。您可直接點擊下方「下一步：總檢核與確認送出」完成報名程序。
+            </p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const isEnough = schoolProctors.length >= requiredCount;
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <!-- 級距計算狀態橫幅 -->
+          <div class="p-4 rounded-2xl border ${isEnough ? 'bg-emerald-50/80 border-emerald-200' : 'bg-red-50/80 border-red-200'} flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold ${isEnough ? 'text-emerald-800' : 'text-red-800'}">
+                貴校資訊科技應用競賽共報名 <span class="text-base underline">${itTeams.length}</span> 隊（每 ${state.teamsPerProctor} 隊需 1 名監考）
+              </div>
+              <div class="text-sm font-bold text-slate-900 mt-1">
+                依規定應提報：<span class="text-lg text-sky-700">${requiredCount}</span> 名 ｜ 
+                目前已提報：<span class="text-lg ${isEnough ? 'text-emerald-700' : 'text-red-600'}">${schoolProctors.length}</span> 名
+              </div>
+            </div>
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-bold ${isEnough ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white animate-pulse'}">
+              ${isEnough ? '✅ 監考人數已達規定標準' : `❌ 尚缺 ${requiredCount - schoolProctors.length} 名監考人員`}
+            </span>
+          </div>
+
+          <!-- 新增監考人員表單 -->
+          <form onsubmit="handleAddSchoolProctor(event)" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">監考教師姓名 <span class="text-red-500">*</span></label>
+              <input type="text" id="proctor-input-name" required ${isLocked ? 'disabled' : ''} placeholder="例如：王大明" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">職稱 <span class="text-red-500">*</span></label>
+              <input type="text" id="proctor-input-title" required ${isLocked ? 'disabled' : ''} placeholder="例如：資訊組長 / 科任教師" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">聯絡手機 <span class="text-red-500">*</span></label>
+              <input type="text" id="proctor-input-phone" required ${isLocked ? 'disabled' : ''} placeholder="09XX-XXX-XXX" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
+                <input type="checkbox" id="proctor-input-exp" checked ${isLocked ? 'disabled' : ''} class="rounded" />
+                <span>具資訊監考經驗</span>
+              </label>
+              <button type="submit" ${isLocked ? 'disabled' : ''} class="theme-primary-btn w-full py-2 px-3 rounded-xl text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50">
+                + 新增監考
+              </button>
+            </div>
+          </form>
+
+          <!-- 已提報監考人員列表 -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                  <th class="py-3 px-4">監考教師姓名</th>
+                  <th class="py-3 px-4">職稱</th>
+                  <th class="py-3 px-4">聯絡手機</th>
+                  <th class="py-3 px-4">資訊監考經驗</th>
+                  <th class="py-3 px-4">調度原則</th>
+                  <th class="py-3 px-4 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${schoolProctors.length === 0
+                  ? `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">尚未新增任何監考人員</td></tr>`
+                  : schoolProctors.map(p => `
+                    <tr>
+                      <td class="py-3 px-4 font-bold text-slate-900">${p.name}</td>
+                      <td class="py-3 px-4 text-xs text-slate-700">${p.title}</td>
+                      <td class="py-3 px-4 text-xs font-mono text-slate-700">${p.phone}</td>
+                      <td class="py-3 px-4 text-xs">${p.experienced ? '<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">具備經驗</span>' : '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">首次支援</span>'}</td>
+                      <td class="py-3 px-4 text-xs text-slate-500">將由縣市後台指派至鄰近他校考場</td>
+                      <td class="py-3 px-4 text-right">
+                        ${isLocked ? '<span class="text-xs text-slate-400">鎖定</span>' : `<button onclick="removeSchoolProctor('${p.id}')" class="text-xs text-red-600 font-bold hover:underline cursor-pointer">移除</button>`}
+                      </td>
+                    </tr>
+                  `).join('')
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function handleAddSchoolProctor(e) {
+      e.preventDefault();
+      if (!state.isRegistrationOpen) return;
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      const name = document.getElementById('proctor-input-name').value.trim();
+      const title = document.getElementById('proctor-input-title').value.trim();
+      const phone = document.getElementById('proctor-input-phone').value.trim();
+      const experienced = document.getElementById('proctor-input-exp').checked;
+
+      state.proctors.push({
+        id: `PR-${Date.now()}`,
+        schoolId: school.id,
+        name,
+        title,
+        phone,
+        experienced,
+        assignedVenueId: '',
+        assignNote: ''
+      });
+
+      addAuditLog(school.name, school.contactName, '提報監考人員', `新增監考教師「${name}（${title}）」`);
+      showToast(`已新增監考教師「${name}」`, 'success');
+      updateStickySummaryBar();
+      renderStep3ProctorPanel();
+    }
+
+    function removeSchoolProctor(proctorId) {
+      if (!state.isRegistrationOpen) return;
+      const p = state.proctors.find(item => item.id === proctorId);
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      state.proctors = state.proctors.filter(item => item.id !== proctorId);
+      addAuditLog(school.name, school.contactName, '移除監考人員', `移除監考教師「${p?.name}」`);
+      showToast(`已移除監考教師「${p?.name}」`, 'info');
+      updateStickySummaryBar();
+      renderStep3ProctorPanel();
+    }
+
+    /**
+     * 8. 步驟 ④：紅綠燈總體檢與確認送出
+     */
+    function renderStep4SummaryPanel() {
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      const schoolTeams = state.teams.filter(t => t.schoolId === school.id);
+      const schoolProctors = state.proctors.filter(p => p.schoolId === school.id);
+
+      const itTeams = schoolTeams.filter(t => CONTEST_RULES.find(r => r.id === t.groupId)?.category === 'IT');
+      const reqProctors = itTeams.length === 0 ? 0 : Math.ceil(itTeams.length / state.teamsPerProctor);
+
+      let memberErrorCount = 0;
+      let scratchErrorCount = 0;
+      schoolTeams.forEach(t => {
+        const res = evaluateTeamValidation(t);
+        res.issues.forEach(iss => {
+          if (iss.text.includes('人數不符')) memberErrorCount++;
+          if (iss.text.includes('升組') || iss.text.includes('同名同姓')) scratchErrorCount++;
+        });
+      });
+
+      const proctorOk = schoolProctors.length >= reqProctors;
+
+      // 依組別彙整本校正備取數
+      const levelGroups = CONTEST_RULES.filter(g => g.level === state.viewMode);
+      const groupSummaryRows = levelGroups.map(g => {
+        const pNum = schoolTeams.filter(t => t.groupId === g.id && t.priority === '正取').length;
+        const bNum = schoolTeams.filter(t => t.groupId === g.id && t.priority === '備取').length;
+        if (pNum === 0 && bNum === 0) return '';
+        return `
+          <tr>
+            <td class="py-2.5 px-4 text-xs font-semibold text-slate-600">${g.categoryName}</td>
+            <td class="py-2.5 px-4 text-xs font-bold text-slate-900">${g.name}</td>
+            <td class="py-2.5 px-4 text-center font-bold text-emerald-700">${pNum}</td>
+            <td class="py-2.5 px-4 text-center font-bold text-amber-600">${bNum}</td>
+            <td class="py-2.5 px-4 text-center font-bold text-slate-900">${pNum + bNum}</td>
+          </tr>
+        `;
+      }).filter(Boolean).join('');
+
+      document.getElementById('step4-summary-body').innerHTML = `
+        <!-- 四大檢核項紅綠燈總覽 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-4 rounded-2xl border ${school.contactName && school.phone ? 'bg-emerald-50/70 border-emerald-200' : 'bg-red-50 border-red-200'}">
+            <div class="text-xs font-bold text-slate-600">1. 承辦聯絡資料</div>
+            <div class="mt-1.5 text-sm font-bold ${school.contactName && school.phone ? 'text-emerald-800' : 'text-red-700'}">
+              ${school.contactName && school.phone ? '🟢 資料完整' : '🔴 尚未填妥'}
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">${school.contactName || '未填'}（${school.phone || '無電話'}）</div>
+          </div>
+
+          <div class="p-4 rounded-2xl border ${memberErrorCount === 0 ? 'bg-emerald-50/70 border-emerald-200' : 'bg-red-50 border-red-200'}">
+            <div class="text-xs font-bold text-slate-600">2. 每隊人數規範檢核</div>
+            <div class="mt-1.5 text-sm font-bold ${memberErrorCount === 0 ? 'text-emerald-800' : 'text-red-700'}">
+              ${memberErrorCount === 0 ? '🟢 全數符合規定' : `🔴 有 ${memberErrorCount} 隊人數不符`}
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">已自動核對各組 2人 / 2~3人 / 2~4人限制</div>
+          </div>
+
+          <div class="p-4 rounded-2xl border ${scratchErrorCount === 0 ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50 border-amber-200'}">
+            <div class="text-xs font-bold text-slate-600">3. Scratch 升組資格比對</div>
+            <div class="mt-1.5 text-sm font-bold ${scratchErrorCount === 0 ? 'text-emerald-800' : 'text-amber-800'}">
+              ${scratchErrorCount === 0 ? '🟢 無違規或待覆核' : `🟡 有 ${scratchErrorCount} 隊待處理`}
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">已比對 114學年度特優／優等得獎資料庫</div>
+          </div>
+
+          <div class="p-4 rounded-2xl border ${proctorOk ? 'bg-emerald-50/70 border-emerald-200' : 'bg-red-50 border-red-200'}">
+            <div class="text-xs font-bold text-slate-600">4. 監考人力級距檢核</div>
+            <div class="mt-1.5 text-sm font-bold ${proctorOk ? 'text-emerald-800' : 'text-red-700'}">
+              ${proctorOk ? `🟢 已達標（${schoolProctors.length}/${reqProctors} 名）` : `🔴 尚缺 ${reqProctors - schoolProctors.length} 名監考`}
+            </div>
+            <div class="text-[11px] text-slate-500 mt-1">資訊科技共 ${itTeams.length} 隊</div>
+          </div>
+        </div>
+
+        <!-- 本校各組報名彙整表 -->
+        <div>
+          <h3 class="text-sm font-bold text-slate-800 mb-2.5">📊 ${school.name} 本次報名各組別隊伍數彙整</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                  <th class="py-2.5 px-4">競賽大類</th>
+                  <th class="py-2.5 px-4">報名組別</th>
+                  <th class="py-2.5 px-4 text-center">正取隊數</th>
+                  <th class="py-2.5 px-4 text-center">備取隊數</th>
+                  <th class="py-2.5 px-4 text-center">小計</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${groupSummaryRows || `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">尚未報名任何組別</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function confirmFinalSubmit() {
+      if (!state.isRegistrationOpen) return;
+      const school = YILAN_SCHOOLS.find(s => s.id === state.selectedSchoolId);
+      const schoolTeams = state.teams.filter(t => t.schoolId === school.id);
+      addAuditLog(school.name, school.contactName, '確認送出報名表', `完成總檢核並送出共 ${schoolTeams.length} 支隊伍資料`);
+      showToast(`🎉 ${school.name} 報名資料已確認送出並寫入稽核紀錄！（截止前仍可隨時登入修改）`, 'success');
+    }
+
+    /**
+     * 9. 縣市主辦單位管理後台（Admin Tabs 與演算法）
+     */
+    function switchAdminTab(tabName) {
+      state.adminTab = tabName;
+      ['stats', 'proctors', 'winners', 'logs'].forEach(t => {
+        const btn = document.getElementById(`admin-tab-${t}`);
+        const content = document.getElementById(`admin-content-${t}`);
+        if (t === tabName) {
+          btn.className = 'admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-slate-800 text-slate-900 cursor-pointer flex items-center gap-1.5';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'admin-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer flex items-center gap-1.5';
+          content.classList.add('hidden');
+        }
+      });
+
+      refreshAdminKPIs();
+      if (tabName === 'stats') renderAdminStatsContent();
+      if (tabName === 'proctors') renderAdminProctorsContent();
+      if (tabName === 'winners') renderAdminWinnersContent();
+      if (tabName === 'logs') renderAdminLogsContent();
+      lucide.createIcons();
+    }
+
+    function refreshAdminKPIs() {
+      const total = state.teams.length;
+      const schoolsCount = new Set(state.teams.map(t => t.schoolId)).size;
+      const primary = state.teams.filter(t => t.priority === '正取').length;
+      const backup = state.teams.filter(t => t.priority === '備取').length;
+
+      let it = 0, itEl = 0, itJr = 0, lt = 0, ltEl = 0, ltJr = 0;
+      state.teams.forEach(t => {
+        const r = CONTEST_RULES.find(item => item.id === t.groupId);
+        if (r?.category === 'IT') {
+          it++;
+          if (r.level === 'elementary') itEl++; else itJr++;
+        } else if (r?.category === 'LT') {
+          lt++;
+          if (r.level === 'elementary') ltEl++; else ltJr++;
+        }
+      });
+
+      const totalProctors = state.proctors.length;
+      const assignedProctors = state.proctors.filter(p => p.assignedVenueId).length;
+
+      document.getElementById('admin-kpi-total').textContent = total;
+      document.getElementById('admin-kpi-school-count').textContent = `${schoolsCount} 校已報`;
+      document.getElementById('admin-kpi-primary').textContent = primary;
+      document.getElementById('admin-kpi-backup').textContent = backup;
+      document.getElementById('admin-kpi-it').textContent = it;
+      document.getElementById('admin-kpi-it-el').textContent = itEl;
+      document.getElementById('admin-kpi-it-jr').textContent = itJr;
+      document.getElementById('admin-kpi-lt').textContent = lt;
+      document.getElementById('admin-kpi-lt-el').textContent = ltEl;
+      document.getElementById('admin-kpi-lt-jr').textContent = ltJr;
+      document.getElementById('admin-kpi-proctors').textContent = totalProctors;
+      document.getElementById('admin-kpi-assigned').textContent = `已指派 ${assignedProctors} 名`;
+    }
+
+    function renderAdminStatsContent() {
+      // 1. 組別統計進度表
+      const groupTbody = document.getElementById('admin-group-stats-tbody');
+      groupTbody.innerHTML = CONTEST_RULES.map(g => {
+        const pCount = state.teams.filter(t => t.groupId === g.id && t.priority === '正取').length;
+        const bCount = state.teams.filter(t => t.groupId === g.id && t.priority === '備取').length;
+        const memberDesc = g.minMembers === g.maxMembers ? `限 ${g.minMembers} 人` : `${g.minMembers}~${g.maxMembers} 人`;
+
+        let capBar = '<span class="text-xs text-slate-400">無全縣上限（不限隊數）</span>';
+        if (g.maxTeams) {
+          const pct = Math.min(100, Math.round((pCount / g.maxTeams) * 100));
+          const barColor = pct >= 95 ? 'bg-red-500' : pct >= 75 ? 'bg-amber-500' : 'bg-emerald-500';
+          capBar = `
+            <div class="w-full max-w-xs">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-bold text-slate-700">${pCount} / ${g.maxTeams} 隊</span>
+                <span class="text-slate-500">剩餘 ${Math.max(0, g.maxTeams - pCount)} 名額 (${pct}%)</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2">
+                <div class="${barColor} h-2 rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 text-xs font-bold ${g.category === 'IT' ? 'text-sky-700' : 'text-indigo-700'}">${g.categoryName}</td>
+            <td class="py-3 px-4 text-xs">${g.level === 'elementary' ? '國小組' : '國中組'}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${g.name}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${memberDesc}</td>
+            <td class="py-3 px-4 text-center font-bold text-emerald-700">${pCount}</td>
+            <td class="py-3 px-4 text-center font-bold text-amber-600">${bCount}</td>
+            <td class="py-3 px-4">${capBar}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // 2. 各校彙整表
+      const schoolTbody = document.getElementById('admin-school-stats-tbody');
+      const activeSchools = YILAN_SCHOOLS.filter(s => state.teams.some(t => t.schoolId === s.id) || state.proctors.some(p => p.schoolId === s.id));
+      schoolTbody.innerHTML = activeSchools.map(s => {
+        const sTeams = state.teams.filter(t => t.schoolId === s.id);
+        const itNum = sTeams.filter(t => CONTEST_RULES.find(r => r.id === t.groupId)?.category === 'IT').length;
+        const ltNum = sTeams.filter(t => CONTEST_RULES.find(r => r.id === t.groupId)?.category === 'LT').length;
+        const pNum = sTeams.filter(t => t.priority === '正取').length;
+        const bNum = sTeams.filter(t => t.priority === '備取').length;
+        const reqP = itNum === 0 ? 0 : Math.ceil(itNum / state.teamsPerProctor);
+        const subP = state.proctors.filter(p => p.schoolId === s.id).length;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-4 text-slate-500">${s.district}</td>
+            <td class="py-2.5 px-4 font-bold text-slate-900">${s.name}</td>
+            <td class="py-2.5 px-4 text-slate-600">${s.contactName}（${s.phone}）</td>
+            <td class="py-2.5 px-4 text-center font-bold text-sky-700">${itNum}</td>
+            <td class="py-2.5 px-4 text-center font-bold text-indigo-700">${ltNum}</td>
+            <td class="py-2.5 px-4 text-center"><span class="text-emerald-700 font-bold">${pNum}</span> / <span class="text-amber-600 font-bold">${bNum}</span></td>
+            <td class="py-2.5 px-4 text-center">
+              <span class="px-2 py-0.5 rounded-full font-bold ${subP >= reqP ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                應 ${reqP} / 實 ${subP}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 監考人員跨校自動調度引擎
+    function runAutoAssignProctors() {
+      const assignedPerVenue = {};
+      state.examVenues.forEach(v => assignedPerVenue[v.id] = 0);
+
+      state.proctors.forEach(p => {
+        const homeSchool = YILAN_SCHOOLS.find(s => s.id === p.schoolId);
+        if (!homeSchool) return;
+
+        // 1. 利益迴避：嚴格排除教師原所屬學校考場
+        const shortSchoolName = homeSchool.name.replace('宜蘭縣立', '');
+        const candidateVenues = state.examVenues.filter(v => !v.name.includes(shortSchoolName));
+
+        // 2. 評分排序：同鄉鎮 (+100分) > 鄰近鄉鎮 (+60分) > 考場尚缺名額比例高者優先
+        const neighbors = DISTRICT_NEIGHBORS[homeSchool.district] || [];
+        candidateVenues.sort((a, b) => {
+          const geoA = a.district === homeSchool.district ? 100 : neighbors.includes(a.district) ? 60 : 10;
+          const geoB = b.district === homeSchool.district ? 100 : neighbors.includes(b.district) ? 60 : 10;
+          const capBonusA = (a.needed - assignedPerVenue[a.id]) * 8;
+          const capBonusB = (b.needed - assignedPerVenue[b.id]) * 8;
+          return (geoB + capBonusB) - (geoA + capBonusA);
+        });
+
+        const chosen = candidateVenues[0];
+        if (chosen) {
+          p.assignedVenueId = chosen.id;
+          assignedPerVenue[chosen.id]++;
+          const relation = chosen.district === homeSchool.district
+            ? `同鄉鎮市（${chosen.district}）跨校支援`
+            : neighbors.includes(chosen.district)
+              ? `鄰近鄉鎮（${homeSchool.district} ➔ ${chosen.district}）跨校支援`
+              : `全縣跨區調度（${homeSchool.district} ➔ ${chosen.district}）`;
+          p.assignNote = `✅ 已排除原校「${shortSchoolName}」，${relation}`;
+        }
+      });
+
+      addAuditLog('縣市主辦單位後台', '教育處競賽管理員', '智慧監考自動分配', `完成全縣 ${state.proctors.length} 名監考人員之跨校迴避與鄰近考場配對`);
+      showToast('已完成智慧跨校監考分配！所有人員皆避開原所屬學校並優先配對鄰近考場', 'success');
+      refreshAdminKPIs();
+      renderAdminProctorsContent();
+    }
+
+    function clearProctorVenueAssignments() {
+      state.proctors.forEach(p => {
+        p.assignedVenueId = '';
+        p.assignNote = '';
+      });
+      showToast('已清空所有考場指派設定', 'info');
+      refreshAdminKPIs();
+      renderAdminProctorsContent();
+    }
+
+    function updateVenueNeededCount(venueId, val) {
+      const v = state.examVenues.find(item => item.id === venueId);
+      if (v) {
+        v.needed = Math.max(0, parseInt(val || '0', 10));
+        renderAdminProctorsContent();
+      }
+    }
+
+    function manualAssignProctorVenue(proctorId, venueId) {
+      const p = state.proctors.find(item => item.id === proctorId);
+      const homeSchool = YILAN_SCHOOLS.find(s => s.id === p?.schoolId);
+      const venue = state.examVenues.find(v => v.id === venueId);
+      if (!p) return;
+
+      p.assignedVenueId = venueId;
+      if (!venue) {
+        p.assignNote = '';
+      } else {
+        const shortSchoolName = homeSchool.name.replace('宜蘭縣立', '');
+        if (venue.name.includes(shortSchoolName)) {
+          p.assignNote = `⚠️ 利益迴避警告：此考場位於該師原屬學校（${shortSchoolName}），請改派他校！`;
+          showToast(`警告：${p.name} 老師被指派回原校考場，違反跨校監考規定！`, 'warning');
+        } else {
+          p.assignNote = `手動指派至 ${venue.district}（已符合跨校迴避）`;
+        }
+      }
+      refreshAdminKPIs();
+      renderAdminProctorsContent();
+    }
+
+    function renderAdminProctorsContent() {
+      // 考場需求卡片
+      const venuesGrid = document.getElementById('admin-venues-grid');
+      venuesGrid.innerHTML = state.examVenues.map(v => {
+        const currentAssigned = state.proctors.filter(p => p.assignedVenueId === v.id).length;
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-slate-900">${v.name}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">所在行政區：${v.district} ｜ 已指派 <strong class="text-sky-700">${currentAssigned}</strong> 名</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[11px] text-slate-500">需求</span>
+              <input type="number" min="0" max="20" value="${v.needed}" onchange="updateVenueNeededCount('${v.id}', this.value)" class="w-14 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-center" />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 監考名單表格
+      const tbody = document.getElementById('admin-proctors-list-tbody');
+      tbody.innerHTML = state.proctors.map(p => {
+        const school = YILAN_SCHOOLS.find(s => s.id === p.schoolId);
+        const isConflict = p.assignNote.includes('警告');
+        return `
+          <tr class="${isConflict ? 'bg-red-50/60' : 'hover:bg-slate-50'}">
+            <td class="py-3 px-4 font-bold text-slate-900">${p.name}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${p.title}（${p.experienced ? '具經驗' : '首次'}）</td>
+            <td class="py-3 px-4 text-xs font-semibold text-slate-700">${school?.name || ''}</td>
+            <td class="py-3 px-4 text-xs"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${school?.district || ''}</span></td>
+            <td class="py-3 px-4">
+              <select onchange="manualAssignProctorVenue('${p.id}', this.value)" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold">
+                <option value="">-- 尚未指派考場 --</option>
+                ${state.examVenues.map(v => `<option value="${v.id}" ${p.assignedVenueId === v.id ? 'selected' : ''}>${v.name} (${v.district})</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-3 px-4 text-xs ${isConflict ? 'text-red-600 font-bold' : 'text-emerald-700 font-medium'}">
+              ${p.assignNote || '<span class="text-slate-400 font-normal">待分配</span>'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 歷年得獎名單庫管理
+    function renderAdminWinnersContent() {
+      const tbody = document.getElementById('admin-winners-tbody');
+      tbody.innerHTML = state.historyWinners.map(w => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 text-xs text-slate-600">${w.year}</td>
+          <td class="py-3 px-4 text-xs font-bold text-slate-800">${w.group}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-xs font-bold ${w.award === '特優' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${w.award}</span></td>
+          <td class="py-3 px-4 text-xs text-slate-700">${w.school}</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${w.student}</td>
+          <td class="py-3 px-4 text-xs font-mono text-slate-500">${w.extraId || '-'}</td>
+          <td class="py-3 px-4 text-right">
+            <button onclick="deleteHistoryWinner('${w.id}')" class="text-xs text-red-600 font-bold hover:underline cursor-pointer">移除</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openAddWinnerModal() {
+      document.getElementById('modal-add-winner').classList.remove('hidden');
+    }
+    function closeAddWinnerModal() {
+      document.getElementById('modal-add-winner').classList.add('hidden');
+    }
+
+    function handleAddWinnerSubmit(e) {
+      e.preventDefault();
+      const group = document.getElementById('winner-form-group').value.trim();
+      const award = document.getElementById('winner-form-award').value;
+      const school = document.getElementById('winner-form-school').value.trim();
+      const student = document.getElementById('winner-form-student').value.trim();
+      const extraId = document.getElementById('winner-form-id').value.trim();
+
+      state.historyWinners.push({
+        id: `W-${Date.now()}`,
+        year: '114學年度',
+        group,
+        award,
+        school,
+        student,
+        extraId
+      });
+
+      addAuditLog('縣市主辦單位後台', '教育處競賽管理員', '新增歷年得獎', `新增 ${student}（${school}，${award}）至升組限制名單`);
+      showToast(`已將「${student}」加入 114學年度得獎名單庫，前台報名已即時連動生效`, 'success');
+      closeAddWinnerModal();
+      renderAdminWinnersContent();
+    }
+
+    function handleWinnerCsvUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim() !== '');
+        let added = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',');
+          if (cols.length < 4) continue;
+          state.historyWinners.push({
+            id: `W-CSV-${Date.now()}-${i}`,
+            year: cols[0].trim() || '114學年度',
+            group: cols[1].trim(),
+            award: cols[2].trim(),
+            school: cols[3].trim(),
+            student: cols[4]?.trim() || '',
+            extraId: cols[5]?.trim() || ''
+          });
+          added++;
+        }
+        addAuditLog('縣市主辦單位後台', '教育處競賽管理員', '匯入歷年得獎 CSV', `批次匯入 ${added} 筆得獎紀錄`);
+        showToast(`已成功匯入 ${added} 筆歷年得獎紀錄`, 'success');
+        event.target.value = '';
+        renderAdminWinnersContent();
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function deleteHistoryWinner(id) {
+      state.historyWinners = state.historyWinners.filter(w => w.id !== id);
+      renderAdminWinnersContent();
+      showToast('已從歷年得獎資料庫移除', 'info');
+    }
+
+    // 稽核日誌與全縣總表匯出
+    function addAuditLog(school, user, action, detail) {
+      const now = new Date();
+      const ts = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      state.auditLogs.unshift({ time: ts, school, user, action, detail });
+    }
+
+    function renderAdminLogsContent() {
+      const tbody = document.getElementById('admin-audit-logs-tbody');
+      tbody.innerHTML = state.auditLogs.map(log => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4 font-mono text-slate-500 whitespace-nowrap">${log.time}</td>
+          <td class="py-2.5 px-4 font-bold text-slate-800">${log.school}</td>
+          <td class="py-2.5 px-4 text-slate-600">${log.user}</td>
+          <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">${log.action}</span></td>
+          <td class="py-2.5 px-4 text-slate-700">${log.detail}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportCountySummaryCsv() {
+      const rows = [['競賽大類', '學制', '組別名稱', '正取隊數', '備取隊數', '全縣上限']];
+      CONTEST_RULES.forEach(g => {
+        const pCount = state.teams.filter(t => t.groupId === g.id && t.priority === '正取').length;
+        const bCount = state.teams.filter(t => t.groupId === g.id && t.priority === '備取').length;
+        rows.push([g.categoryName, g.level === 'elementary' ? '國小組' : '國中組', g.name, pCount, bCount, g.maxTeams || '不限']);
+      });
+      const csvStr = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `115學年度宜蘭縣科技競賽全縣統計總表.csv`;
+      link.click();
+      showToast('已匯出全縣報名統計總表 CSV', 'success');
+    }
+
+    /**
+     * 10. Toast 友善提示訊息元件 (不使用原生 alert)
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+      toast.className = `${styles[type] || styles.info} border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300 fade-in`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-white/70 hover:text-white cursor-pointer shrink-0">✕</button>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+  </script>
+</body>
+</html>
